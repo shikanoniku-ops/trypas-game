@@ -363,14 +363,23 @@
 /* ---- 背の低い画面 ----
    下の階層（相手を選ぶ・ひとりで遊ぶ）が収まらないときは、その中だけを上下に送れるようにする
    （上のロゴと下のクレジットは画面に残す）。収まるときは真ん中のまま。
-   はみ出すときに真ん中へ寄せると、上にはみ出た分へ戻れないので、そのときは上から並べる
-   （safe が分からないブラウザは、いつも上から並べる）。 */
+   はみ出すときに真ん中へ寄せると、上にはみ出た分へ戻れないので、そのときは上から並べる。
+   justify-content の safe center は、flex の並びで safe を無視するブラウザがあり、
+   そこでは真ん中寄せのままになる。どのブラウザでも同じになるように、上から並べておいて、
+   最初と最後の行の外側の余白（auto）で真ん中へ寄せる（余りが無いときは、auto は 0 になる）。 */
 @media (max-height: 520px) {
   .title-pane--sub {
     overflow-y: auto;
     overscroll-behavior: contain;
     justify-content: flex-start;
-    justify-content: safe center;
+  }
+
+  .title-pane--sub > :first-child {
+    margin-top: auto;
+  }
+
+  .title-pane--sub > :last-child {
+    margin-bottom: auto;
   }
 }
 

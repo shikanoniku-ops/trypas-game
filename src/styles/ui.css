@@ -371,6 +371,14 @@
   background: linear-gradient(180deg, rgb(30 21 14 / 0) 0%, rgb(30 21 14 / 0.9) 56%, rgb(30 21 14 / 0.97) 100%);
 }
 
+/* 背の低い画面（横向きのスマートフォン）では本文も低いので、帯を短くする
+   （長いままだと、本文の大半が帯の下になって読めない。矢印は、短い帯の中に収まる） */
+@media (max-height: 440px) {
+  .tp-modal__more::before {
+    height: calc(20px + var(--pad-b));
+  }
+}
+
 .tp-modal__more svg {
   position: absolute;
   left: 50%;
