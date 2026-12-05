@@ -237,9 +237,10 @@
   display: grid;
   place-items: center;
   padding: max(var(--gutter), var(--safe-top)) var(--gutter) max(var(--gutter), var(--safe-bottom));
-  background: rgb(var(--ink-rgb) / 0.8);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  /* 奥の卓は、灯りを落としてぼかす（真っ暗にはしない。木の色が残る） */
+  background: radial-gradient(ellipse 120% 90% at 50% 42%, rgb(var(--ink-rgb) / 0.4) 0%, rgb(var(--ink-rgb) / 0.66) 100%);
+  -webkit-backdrop-filter: blur(5px) saturate(0.9);
+  backdrop-filter: blur(5px) saturate(0.9);
 }
 
 /* 影は斜めの切り口で切れてしまうので、外の箱に落とす */
@@ -248,13 +249,13 @@
   max-height: 100%;
   min-height: 0;
   display: flex;
-  filter: drop-shadow(0 30px 44px rgb(var(--shadow-rgb) / 0.8));
+  filter: drop-shadow(0 26px 40px rgb(var(--shadow-rgb) / 0.85)) drop-shadow(0 2px 5px rgb(var(--shadow-rgb) / 0.6));
 }
 
 .tp-modal__dialog {
   --c: 18px;
-  --edge: var(--hairline);
-  --fill: var(--plate-deep);
+  --edge: rgb(var(--brass-rgb) / 0.5);
+  --fill: var(--plate-window);
 
   width: 100%;
   max-height: 100%;
@@ -274,8 +275,21 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  position: relative;
   padding: 14px 14px 12px 24px;
-  border-bottom: 1px solid rgb(var(--line-rgb) / 0.7);
+  border-bottom: 1px solid rgb(var(--line-rgb) / 0.8);
+}
+
+/* 見出しの下の罫に、短い光の線を1本（窓の中の光はこれだけ） */
+.tp-modal__head::after {
+  content: '';
+  position: absolute;
+  left: 24px;
+  bottom: -1px;
+  width: 40px;
+  height: 1px;
+  background: var(--ice);
+  box-shadow: 0 0 8px rgb(var(--ice-rgb) / 0.7);
 }
 
 .tp-modal__title {
@@ -321,17 +335,85 @@
   padding: 18px 20px;
 }
 
+/* キーボードで本文を選んだとき（スクロールできる本文だけ選べる）。枠は内側に出す */
+.tp-modal__body:focus-visible {
+  outline: 2px solid rgb(var(--ice-rgb) / 0.7);
+  outline-offset: -3px;
+}
+
+/* 本文に続きがあるときのしるし：本文の下のふちに貼り付き、いちばん下まで送ると消える。
+   高さの無い目印を本文の最後に置き、そこから上へ、板の色に溶ける帯と下向きの矢印を描く。
+   目印が貼り付くのは本文の余白の内側なので、帯は余白の分だけ下へはみ出させる（はみ出た分は本文の枠で切れる） */
+.tp-modal__more {
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.tp-modal__more.is-on {
+  opacity: 1;
+}
+
+.tp-modal__more::before {
+  content: '';
+  position: absolute;
+  left: -24px;
+  right: -24px;
+  bottom: -24px;
+  height: 84px;
+  background: linear-gradient(180deg, rgb(30 21 14 / 0) 0%, rgb(30 21 14 / 0.9) 56%, rgb(30 21 14 / 0.97) 100%);
+}
+
+.tp-modal__more svg {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  margin-left: -9px;
+  transform: rotate(90deg);
+  color: var(--ice);
+  filter: drop-shadow(0 1px 2px rgb(var(--shadow-rgb) / 0.9));
+  animation: tp-more-nudge 1.5s ease-in-out infinite;
+}
+
+@keyframes tp-more-nudge {
+  0%, 100% { translate: 0 -2px; }
+  50% { translate: 0 2px; }
+}
+
 .tp-modal__foot {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 12px 20px 22px;
-  border-top: 1px solid rgb(var(--line-rgb) / 0.7);
+  border-top: 1px solid rgb(var(--line-rgb) / 0.8);
+  /* 下の段は、板を一段沈めて見せる */
+  background: linear-gradient(180deg, rgb(var(--shadow-rgb) / 0.26) 0%, rgb(var(--shadow-rgb) / 0.12) 100%);
+}
+
+/* 窓が開いているあいだは、下の画面で回り続ける飾りの動きを止める（閉じると続きから動く）。
+   窓は奥の画面をぼかして重ねるので、奥が動いているとぼかしを毎回やり直すことになり、電池を使う。
+   1回きりの動き（コマが飛ぶ・取ったときの輪と点数）は止めない。 */
+.has-modal #root .scene__mote,
+.has-modal #root .tp-pill__dot,
+.has-modal #root .board__trace-pulse,
+.has-modal #root .board__path,
+.has-modal #root .board__target-ring,
+.has-modal #root .board__target-dot,
+.has-modal #root .board-piece__body::before,
+.has-modal #root .board-piece__body::after,
+.has-modal #root .board__tag,
+.has-modal #root .guide {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tp-pill__dot {
+  .tp-pill__dot,
+  .tp-modal__more svg {
     animation: none;
   }
 }

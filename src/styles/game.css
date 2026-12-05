@@ -93,7 +93,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: inherit;
 }
 
 /* 手番のしるし（小さな三角）。手番の側だけ点く */

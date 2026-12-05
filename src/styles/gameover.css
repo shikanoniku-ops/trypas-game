@@ -18,6 +18,10 @@
   border-bottom: 0;
 }
 
+.over-dialog .tp-modal__head::after {
+  content: none;
+}
+
 .over-dialog .tp-modal__title {
   flex: 1 1 auto;
   min-width: 0;

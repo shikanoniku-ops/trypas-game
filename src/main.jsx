@@ -2,6 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/tokens.css'
 import './index.css'
+// 共通の部品（枠・ボタン・ラベル）の決まりは、画面ごとの CSS より先に読み込む。
+// 同じ強さの決まりは後に書いたほうが勝つので、画面の側で枠の角の幅や線の色を変えられるように、ここで順番を固定する。
+import './styles/ui.css'
 import App from './App.jsx'
 
 // ========================================

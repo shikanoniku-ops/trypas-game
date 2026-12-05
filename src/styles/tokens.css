@@ -108,7 +108,11 @@
   --grain: url('../assets/textures/wood-plate.webp') var(--gx, 50%) var(--gy, 50%) / 420px 420px;
   --plate: linear-gradient(180deg, rgb(44 31 21 / 0.78) 0%, rgb(22 15 10 / 0.9) 100%), var(--grain);
   --plate-raised: linear-gradient(180deg, rgb(62 45 31 / 0.7) 0%, rgb(31 22 15 / 0.86) 100%), var(--grain);
-  --plate-deep: linear-gradient(180deg, rgb(37 26 18 / 0.9) 0%, rgb(18 12 8 / 0.95) 100%), var(--grain);
+  /* 窓（モーダル）の板：卓の上に置いた厚い板。上から灯りが当たり、木目がはっきり見える */
+  --plate-window:
+    radial-gradient(130% 70% at 50% 0%, rgb(255 226 178 / 0.1) 0%, rgb(255 226 178 / 0) 62%),
+    linear-gradient(180deg, rgb(58 41 27 / 0.6) 0%, rgb(30 21 14 / 0.8) 100%),
+    var(--grain);
 }
 
 .turn-ember {

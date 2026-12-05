@@ -32,15 +32,35 @@ const FeedbackModal = ({ isOpen, onClose }) => {
     const nameId = `${uid}-name`;
     const messageId = `${uid}-message`;
 
+    // 「送信完了」を見せたあとで窓を閉じるためのタイマー（待っているあいだだけ入っている）
+    const doneTimer = useRef(null);
+    // 種別の3つのボタン（矢印キーで選び替えたときに、選んだボタンへフォーカスを移す）
+    const typeButtons = useRef([]);
+
     // 窓の部品（Modal）に渡す「閉じる」は、いつも同じ関数にしておく。
-    // Modal は、渡された関数が変わるたびに窓へフォーカスを移す。呼ぶ側は描き直すたびに新しい関数を渡してくるので、
-    // そのまま渡すと、書いている途中で入力欄からフォーカスが外れてしまう。
-    // 中では、そのときの最新の onClose を、受け取った引数のまま呼ぶ。
+    // 呼ぶ側は描き直すたびに新しい関数を渡してくる。中では、そのときの最新の onClose を、受け取った引数のまま呼ぶ。
     const onCloseRef = useRef(onClose);
     useEffect(() => {
         onCloseRef.current = onClose;
     }, [onClose]);
-    const handleClose = useCallback((...args) => onCloseRef.current(...args), []);
+    const handleClose = useCallback((...args) => {
+        // 「送信完了」の表示中に自分で閉じたときは、待っていた「2秒後に閉じる」を取り消して、入力できる状態に戻す
+        // （取り消さないと、すぐ開き直したときに、開いた窓が勝手に閉じる）
+        if (doneTimer.current !== null) {
+            clearTimeout(doneTimer.current);
+            doneTimer.current = null;
+            setStatus('IDLE');
+        }
+        onCloseRef.current(...args);
+    }, []);
+
+    // タイトル画面を離れたあとに、待っていたタイマーが動かないようにする
+    useEffect(
+        () => () => {
+            if (doneTimer.current !== null) clearTimeout(doneTimer.current);
+        },
+        [],
+    );
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -60,9 +80,10 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                 setStatus('SUCCESS');
                 setFormData({ name: '', category: '不具合報告', message: '' });
                 // 「送信完了」を2秒見せてから、窓を閉じる
-                setTimeout(() => {
+                doneTimer.current = setTimeout(() => {
+                    doneTimer.current = null;
                     setStatus('IDLE');
-                    onClose();
+                    onCloseRef.current();
                 }, 2000);
             } else {
                 setStatus('ERROR');
@@ -78,6 +99,17 @@ const FeedbackModal = ({ isOpen, onClose }) => {
             ...prev,
             [e.target.name]: e.target.value,
         }));
+    };
+
+    // 種別は「3つのうち1つ」を選ぶ並び。キーボードでは、Tab で選ばれている1つに入り、矢印キーで選び替える
+    const handleTypeKeyDown = (e, index) => {
+        const step =
+            e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (step === 0) return;
+        e.preventDefault();
+        const next = (index + step + CATEGORIES.length) % CATEGORIES.length;
+        setFormData((prev) => ({ ...prev, category: CATEGORIES[next] }));
+        typeButtons.current[next]?.focus();
     };
 
     // 日本語の変換中に押した Esc は「変換の取り消し」。窓を閉じる操作として Modal に届かないよう、ここで止める
@@ -147,14 +179,19 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                     <div className="feedback-field">
                         <span id={typeId} className="feedback-label">種別</span>
                         <div className="feedback-types" role="radiogroup" aria-labelledby={typeId}>
-                            {CATEGORIES.map((cat) => (
+                            {CATEGORIES.map((cat, index) => (
                                 <button
                                     key={cat}
+                                    ref={(el) => {
+                                        typeButtons.current[index] = el;
+                                    }}
                                     type="button"
                                     role="radio"
                                     aria-checked={formData.category === cat}
+                                    tabIndex={formData.category === cat ? 0 : -1}
                                     className="feedback-type tp-cut"
                                     onClick={() => setFormData((prev) => ({ ...prev, category: cat }))}
+                                    onKeyDown={(e) => handleTypeKeyDown(e, index)}
                                 >
                                     {cat}
                                 </button>
