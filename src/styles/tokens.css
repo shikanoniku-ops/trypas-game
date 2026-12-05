@@ -60,11 +60,18 @@
   --piece-white-hi: #ffffff;  --piece-white: #eef0f4;  --piece-white-lo: #b1b6c2;  --piece-white-deep: #6c7180;
   --piece-ink: #17100b;       /* コマの数字 */
 
+  /* コマの色を透かして使うための分解（明るい所と基本の色。rgb の3つの数） */
+  --piece-red-hi-rgb: 255 185 176;    --piece-red-rgb: 240 74 85;
+  --piece-yellow-hi-rgb: 255 247 189; --piece-yellow-rgb: 248 213 73;
+  --piece-green-hi-rgb: 185 248 205;  --piece-green-rgb: 51 204 125;
+  --piece-blue-hi-rgb: 185 235 255;   --piece-blue-rgb: 63 169 234;
+  --piece-white-hi-rgb: 255 255 255;  --piece-white-rgb: 238 240 244;
+
   /* ---- 文字 ---- */
   --font-display: 'Chakra Petch', 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', Meiryo, system-ui, sans-serif;
   --font-body: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', Meiryo, system-ui, sans-serif;
 
-  --fs-micro: 0.625rem;   /* 10px 小さなラベル（英大文字・字間広め） */
+  --fs-micro: 0.6875rem;  /* 11px 小さなラベル（英大文字・字間広め）。これより小さい文字は使わない */
   --fs-label: 0.75rem;    /* 12px */
   --fs-body: 0.875rem;    /* 14px */
   --fs-lead: 1rem;        /* 16px */

@@ -2,6 +2,7 @@
 
 .tp-piece {
   --p-hi: var(--piece-white-hi);
+  --p-hi-rgb: var(--piece-white-hi-rgb);
   --p: var(--piece-white);
   --p-lo: var(--piece-white-lo);
   --p-deep: var(--piece-white-deep);
@@ -14,7 +15,7 @@
   /* 上から：つや／下からの照り返し／玉の陰影 */
   background:
     radial-gradient(ellipse 30% 19% at 35% 23%, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0.35) 45%, rgb(255 255 255 / 0) 100%),
-    radial-gradient(circle at 54% 112%, color-mix(in srgb, var(--p-hi) 70%, transparent) 0%, transparent 44%),
+    radial-gradient(circle at 54% 112%, rgb(var(--p-hi-rgb) / 0.7) 0%, rgb(var(--p-hi-rgb) / 0) 44%),
     radial-gradient(circle at 37% 29%, var(--p-hi) 0%, var(--p) 40%, var(--p-lo) 76%, var(--p-deep) 100%);
 }
 
@@ -30,11 +31,11 @@
   pointer-events: none;
 }
 
-.tp-piece--red    { --p-hi: var(--piece-red-hi);    --p: var(--piece-red);    --p-lo: var(--piece-red-lo);    --p-deep: var(--piece-red-deep); }
-.tp-piece--yellow { --p-hi: var(--piece-yellow-hi); --p: var(--piece-yellow); --p-lo: var(--piece-yellow-lo); --p-deep: var(--piece-yellow-deep); }
-.tp-piece--green  { --p-hi: var(--piece-green-hi);  --p: var(--piece-green);  --p-lo: var(--piece-green-lo);  --p-deep: var(--piece-green-deep); }
-.tp-piece--blue   { --p-hi: var(--piece-blue-hi);   --p: var(--piece-blue);   --p-lo: var(--piece-blue-lo);   --p-deep: var(--piece-blue-deep); }
-.tp-piece--white  { --p-hi: var(--piece-white-hi);  --p: var(--piece-white);  --p-lo: var(--piece-white-lo);  --p-deep: var(--piece-white-deep); }
+.tp-piece--red    { --p-hi: var(--piece-red-hi);    --p-hi-rgb: var(--piece-red-hi-rgb);    --p: var(--piece-red);    --p-lo: var(--piece-red-lo);    --p-deep: var(--piece-red-deep); }
+.tp-piece--yellow { --p-hi: var(--piece-yellow-hi); --p-hi-rgb: var(--piece-yellow-hi-rgb); --p: var(--piece-yellow); --p-lo: var(--piece-yellow-lo); --p-deep: var(--piece-yellow-deep); }
+.tp-piece--green  { --p-hi: var(--piece-green-hi);  --p-hi-rgb: var(--piece-green-hi-rgb);  --p: var(--piece-green);  --p-lo: var(--piece-green-lo);  --p-deep: var(--piece-green-deep); }
+.tp-piece--blue   { --p-hi: var(--piece-blue-hi);   --p-hi-rgb: var(--piece-blue-hi-rgb);   --p: var(--piece-blue);   --p-lo: var(--piece-blue-lo);   --p-deep: var(--piece-blue-deep); }
+.tp-piece--white  { --p-hi: var(--piece-white-hi);  --p-hi-rgb: var(--piece-white-hi-rgb);  --p: var(--piece-white);  --p-lo: var(--piece-white-lo);  --p-deep: var(--piece-white-deep); }
 
 /* 数字（コマの大きさに合わせて伸び縮みする） */
 .tp-piece__num {

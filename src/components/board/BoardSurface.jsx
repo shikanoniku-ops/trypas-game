@@ -114,11 +114,11 @@ const BoardSurface = () => (
                 <stop offset="55%" stopColor="var(--turn)" stopOpacity="0.09" />
                 <stop offset="100%" stopColor="var(--turn)" stopOpacity="0" />
             </radialGradient>
-            {/* コマ置き（彫ったくぼみ。木目が透けて見える） */}
+            {/* コマ置き（彫ったくぼみ）。底は濃くして、下を通る溝の線が、空いたくぼみの中に「×」のように見えないようにする */}
             <radialGradient id="tp-socket" cx="50%" cy="40%" r="62%">
-                <stop offset="0%" stopColor="var(--socket-deep)" stopOpacity="0.88" />
-                <stop offset="68%" stopColor="var(--socket-deep)" stopOpacity="0.7" />
-                <stop offset="100%" stopColor="var(--socket-lip)" stopOpacity="0.5" />
+                <stop offset="0%" stopColor="var(--socket-deep)" stopOpacity="0.97" />
+                <stop offset="68%" stopColor="var(--socket-deep)" stopOpacity="0.93" />
+                <stop offset="100%" stopColor="var(--socket-lip)" stopOpacity="0.82" />
             </radialGradient>
             {/* くぼみのふち：上は影、下は灯りが当たる */}
             <linearGradient id="tp-socket-rim" x1="0" y1="0" x2="0" y2="1">

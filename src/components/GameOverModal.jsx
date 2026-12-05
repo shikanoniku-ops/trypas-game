@@ -8,6 +8,8 @@ import '../styles/gameover.css';
 /**
  * 結果の画面（終局のモーダル）。
  * 出す条件・ボタンの並び・押したときに呼ぶもの・文言は、デザインを作り替える前と同じ。
+ * 足したのは1つだけ：終局の理由の1行（ゲーム画面の知らせと同じ文）を、窓の中にも出す。
+ * 窓が開いているあいだは、奥の知らせが読みにくい（「なぜ0点なのか」「なぜ負けたのか」が窓だけでは分からない）ため。
  * 窓の枠と出入りの動きは Modal 部品に任せ、ここでは中身だけを組む。
  */
 
@@ -50,6 +52,7 @@ const OverPanel = ({
     gameMode,
     scores,
     winner,
+    gameOverReason,
     elapsedTime,
     moveHistory,
     formatTime,
@@ -79,6 +82,7 @@ const OverPanel = ({
                         <span className="tp-label">TIME</span>
                         <Digits className="over-time__value" value={formatTime(elapsedTime)} />
                     </div>
+                    {gameOverReason && <p className="over-reason">{gameOverReason}</p>}
                 </div>
             ) : (
                 /* 対戦：勝者が主役。2人のスコア（負けた側の点は、ルールの側が 0 にして渡してくる）と、合計の時間 */
@@ -91,6 +95,7 @@ const OverPanel = ({
                                 {winner === 1 ? (isCPUMode ? 'YOU' : 'P1') : (isCPUMode ? 'CPU' : 'P2')}
                             </span>
                         </p>
+                        {gameOverReason && <p className="over-reason">{gameOverReason}</p>}
                     </motion.div>
 
                     <div className="over-scores">
@@ -159,6 +164,7 @@ function GameOverModal({
     gameMode,
     scores,
     winner,
+    gameOverReason,
     elapsedTime,
     moveHistory,
     formatTime,
@@ -184,6 +190,7 @@ function GameOverModal({
                 gameMode={gameMode}
                 scores={scores}
                 winner={winner}
+                gameOverReason={gameOverReason}
                 elapsedTime={elapsedTime}
                 moveHistory={moveHistory}
                 formatTime={formatTime}

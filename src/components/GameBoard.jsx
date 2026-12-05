@@ -165,6 +165,7 @@ const BoardPiece = ({ piece, event, isSelected, isGuided, isTake, onSpotClick })
 /**
  * 盤。ルールの側から受け取るもの（board・onSpotClick・selectedSpot・validMoves・highlightSpots）は前と同じ。
  *   showGuideNumbers … チュートリアルで光っている場所に「3番」のような札を出す（案内文の番号と合わせる）
+ *   isSetup          … 準備中（最初の1個を取る前）。赤は取れないので、赤だけ少し沈めて見せる
  *   children         … 盤の上に重ねるもの（凡例・タイマー・「TRYPAS!」の演出など）
  */
 const GameBoard = ({
@@ -174,6 +175,7 @@ const GameBoard = ({
     validMoves,
     highlightSpots = [],
     showGuideNumbers = false,
+    isSetup = false,
     children,
 }) => {
     const { pieces, event } = useBoardPieces(board);
@@ -215,7 +217,7 @@ const GameBoard = ({
         <div className="board-fit">
             <div
                 ref={boardRef}
-                className="board"
+                className={isSetup ? 'board is-setup' : 'board'}
                 style={{
                     '--board-aspect': BOARD_ASPECT,
                     '--piece-size': `${PIECE_SIZE}%`,

@@ -29,7 +29,7 @@
 
 /* 本文：左のふちを見出しにそろえる */
 .tp-modal__body.audio-body {
-  padding: 16px 24px 18px;
+  padding: 16px 24px var(--pad-b);
 }
 
 /* 説明の1文（幅が足りないときは、文節の切れ目で、行の長さをそろえて折り返す） */

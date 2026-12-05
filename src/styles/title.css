@@ -168,7 +168,7 @@
 
 .title-item__caption {
   font-family: var(--font-body);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.08em;
   line-height: 1.2;
@@ -328,9 +328,9 @@
 
 .title-level__sub {
   font-family: var(--font-display);
-  font-size: 0.5625rem;
+  font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   line-height: 1.1;
   text-transform: uppercase;
   color: var(--muted);
@@ -371,7 +371,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 36px;
+  min-height: 44px;
 }
 
 .title-foot__credit {
@@ -384,5 +384,45 @@
 }
 
 .title-foot .tp-btn {
+  min-height: 44px;
   padding: 0 4px 0 8px;
+}
+
+/* ---- 背の低い画面 ----
+   下の階層（相手を選ぶ・ひとりで遊ぶ）が収まらないときは、その中だけを上下に送れるようにする
+   （上のロゴと下のクレジットは画面に残す）。収まるときは真ん中のまま。
+   はみ出すときに真ん中へ寄せると、上にはみ出た分へ戻れないので、そのときは上から並べる
+   （safe が分からないブラウザは、いつも上から並べる）。 */
+@media (max-height: 520px) {
+  .title-pane--sub {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    justify-content: flex-start;
+    justify-content: safe center;
+  }
+}
+
+/* ---- 横向きのスマートフォンなど、とても背の低い画面 ----
+   飾りの盤は出さず、ロゴを小さくして版と横に並べ、メニューを先に見せる。 */
+@media (max-height: 440px) {
+  .title-hero {
+    display: none;
+  }
+
+  .title-brand {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 16px;
+    padding-top: 0;
+  }
+
+  .title-brand__logo .tp-logo {
+    max-width: 220px;
+  }
+
+  .title-pane {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }

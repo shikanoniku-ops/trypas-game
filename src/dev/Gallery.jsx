@@ -233,15 +233,15 @@ const overProps = {
 
 const OverSolo = () => (
     <Screen>
-        <GameScreen {...gameProps} gameMode="SOLO" phase="GAME_OVER" scores={{ p1: 27, p2: 0 }} gameOverReason="動かせるコマがありません" />
-        <GameOverModal {...overProps} gameMode="SOLO" scores={{ p1: 27, p2: 0 }} winner={1} />
+        <GameScreen {...gameProps} gameMode="SOLO" phase="GAME_OVER" scores={{ p1: 27, p2: 0 }} gameOverReason="これ以上動かせるコマがありません" />
+        <GameOverModal {...overProps} gameMode="SOLO" scores={{ p1: 27, p2: 0 }} winner={1} gameOverReason="これ以上動かせるコマがありません" />
     </Screen>
 );
 
 const OverVs = () => (
     <Screen turnClass="turn-ember">
-        <GameScreen {...gameProps} phase="GAME_OVER" turn={2} scores={{ p1: 0, p2: 23 }} gameOverReason="CPU の勝ち" />
-        <GameOverModal {...overProps} gameMode="CPU_NORMAL" scores={{ p1: 0, p2: 23 }} winner={2} />
+        <GameScreen {...gameProps} phase="GAME_OVER" turn={2} scores={{ p1: 0, p2: 23 }} gameOverReason="YOUが詰まり、CPUの勝ち！" />
+        <GameOverModal {...overProps} gameMode="CPU_NORMAL" scores={{ p1: 0, p2: 23 }} winner={2} gameOverReason="YOUが詰まり、CPUの勝ち！" />
     </Screen>
 );
 

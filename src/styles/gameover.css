@@ -48,7 +48,8 @@
 
 /* ---- 中身（結果 → ボタン） ---- */
 .over-dialog .over-body {
-  padding: 16px 20px 12px;
+  --pad-b: 12px;
+  padding: 16px 20px var(--pad-b);
 }
 
 .over-panel {
@@ -97,6 +98,21 @@
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--text);
+}
+
+/* ---- 終局の理由（1行。幅が足りないときは、行の長さをそろえて2行に折り返す） ---- */
+.over-reason {
+  margin: 0;
+  font-size: var(--fs-label);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  color: rgb(var(--text-rgb) / 0.8);
+  text-wrap: balance;
+}
+
+.over-solo .over-reason {
+  margin-top: 4px;
 }
 
 /* ---- 対戦：勝者を主役に。2人のスコアは左右に並べ、合計の時間は小さく ---- */
@@ -250,7 +266,8 @@
   }
 
   .over-dialog .over-body {
-    padding: 22px 22px 16px;
+    --pad-b: 16px;
+    padding: 22px 22px var(--pad-b);
   }
 
   .over-panel {

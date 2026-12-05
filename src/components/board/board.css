@@ -78,7 +78,6 @@
   stroke-dasharray: 3 97;
   stroke-dashoffset: 3;
   opacity: 0;
-  filter: drop-shadow(0 0 0.8px var(--turn));
   animation: board-trace-pulse 7s linear infinite;
 }
 
@@ -181,12 +180,13 @@
 }
 
 /* ---- 目印（選んだコマ・動かせる先・道すじ） ---- */
+/* 道すじ（選んだコマから動かせる先へ）。印どうしを見分けやすいように、細く控えめにする */
 .board__path {
-  stroke: var(--turn);
-  stroke-width: 0.62;
+  stroke: rgb(var(--turn-rgb) / 0.7);
+  stroke-width: 0.46;
   stroke-linecap: round;
   stroke-dasharray: 1.2 1.6;
-  filter: drop-shadow(0 0 0.5px rgb(var(--recess) / 0.95)) drop-shadow(0 0 1.1px rgb(var(--turn-rgb) / 0.7));
+  filter: drop-shadow(0 0 0.5px rgb(var(--recess) / 0.95));
   animation: board-path-flow 0.9s linear infinite;
 }
 
@@ -343,14 +343,20 @@
   opacity: 0.55;
 }
 
-/* 選んだコマが飛ぶと取ることになるコマ（小さな印） */
+/* 選んだコマが飛ぶと取ることになるコマ（点が入る印。手番の色の印と見分けられるように、金色の破線にする） */
 .board-piece.is-take .board-piece__body::after {
   content: '';
   position: absolute;
-  inset: -8%;
+  inset: -9%;
   border-radius: 50%;
-  border: 0.3em dashed rgb(var(--turn-rgb) / 0.8);
+  border: 0.36em dashed var(--warn);
+  filter: drop-shadow(0 0 0.3em rgb(var(--shadow-rgb) / 0.95));
   animation: board-take-spin 9s linear infinite;
+}
+
+/* 準備中（最初の1個を取る前）：赤は取れないので、少し沈める（押すと、取れない理由の知らせが出る） */
+.board.is-setup .board-piece__hit[data-color='RED'] .board-piece__body {
+  filter: brightness(0.66) saturate(0.78);
 }
 
 /* チュートリアルで「ここを押す」と案内しているコマ */

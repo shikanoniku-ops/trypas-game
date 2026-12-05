@@ -181,7 +181,13 @@ const GameScreen = ({
                 />
 
                 <div className="stage">
-                    <GameBoard board={board} onSpotClick={onSpotClick} selectedSpot={selectedSpot} validMoves={validMoves}>
+                    <GameBoard
+                        board={board}
+                        onSpotClick={onSpotClick}
+                        selectedSpot={selectedSpot}
+                        validMoves={validMoves}
+                        isSetup={phase === 'REMOVING'}
+                    >
                         <TrypasFlash show={showTrypas} />
                     </GameBoard>
                 </div>
@@ -206,7 +212,7 @@ const GameScreen = ({
                             </Button>
                         </PresenceDiv>
                     ) : isReplaying ? (
-                        <PresenceDiv key="replay" className="replay tp-cut tp-glass" {...slotMotion}>
+                        <PresenceDiv key="replay" className="replay tp-cut" {...slotMotion}>
                             <div className="replay__label">
                                 <span className="tp-label">リプレイ</span>
                                 <span className="replay__count">

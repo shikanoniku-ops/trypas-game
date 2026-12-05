@@ -37,12 +37,6 @@
   --gy: 24%;
 }
 
-/* 面をすりガラスにする（面を透かした板だけに効く。奥の空間がぼんやり透ける） */
-.tp-glass {
-  -webkit-backdrop-filter: blur(10px) saturate(1.2);
-  backdrop-filter: blur(10px) saturate(1.2);
-}
-
 /* ---- ラベル（英大文字の小さな見出し） ---- */
 .tp-label {
   font-family: var(--font-display);
@@ -159,7 +153,7 @@
 /* その画面でいちばん押してほしい1つだけ（光る板） */
 .tp-btn--solid {
   --edge: var(--ice);
-  --fill: linear-gradient(180deg, color-mix(in srgb, var(--ice) 88%, white) 0%, color-mix(in srgb, var(--ice) 86%, black) 54%, color-mix(in srgb, var(--ice) 66%, black) 100%);
+  --fill: linear-gradient(180deg, rgb(255 255 255 / 0.12) 0%, rgb(0 0 0 / 0.14) 54%, rgb(0 0 0 / 0.34) 100%), var(--ice);
   color: var(--solid-ink);
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.22);
 }
@@ -330,9 +324,11 @@
 }
 
 .tp-modal__body {
+  /* 下の余白。「続きがあるしるし」の帯をちょうど下のふちまで伸ばすのに使うので、余白を変える窓はこの値も変える */
+  --pad-b: 18px;
   flex: 1 1 auto;
   min-height: 0;
-  padding: 18px 20px;
+  padding: 18px 20px var(--pad-b);
 }
 
 /* キーボードで本文を選んだとき（スクロールできる本文だけ選べる）。枠は内側に出す */
@@ -343,7 +339,8 @@
 
 /* 本文に続きがあるときのしるし：本文の下のふちに貼り付き、いちばん下まで送ると消える。
    高さの無い目印を本文の最後に置き、そこから上へ、板の色に溶ける帯と下向きの矢印を描く。
-   目印が貼り付くのは本文の余白の内側なので、帯は余白の分だけ下へはみ出させる（はみ出た分は本文の枠で切れる） */
+   目印が貼り付くのは本文の余白の内側なので、帯は余白の分だけ下へ伸ばす
+   （余白より先へ伸ばすと、その分だけ本文がスクロールできてしまう） */
 .tp-modal__more {
   position: sticky;
   bottom: 0;
@@ -363,15 +360,15 @@
   position: absolute;
   left: -24px;
   right: -24px;
-  bottom: -24px;
-  height: 84px;
+  bottom: calc(-1 * var(--pad-b));
+  height: calc(60px + var(--pad-b));
   background: linear-gradient(180deg, rgb(30 21 14 / 0) 0%, rgb(30 21 14 / 0.9) 56%, rgb(30 21 14 / 0.97) 100%);
 }
 
 .tp-modal__more svg {
   position: absolute;
   left: 50%;
-  bottom: -9px;
+  bottom: calc(9px - var(--pad-b));
   margin-left: -9px;
   transform: rotate(90deg);
   color: var(--ice);
@@ -407,7 +404,8 @@
 .has-modal #root .board-piece__body::before,
 .has-modal #root .board-piece__body::after,
 .has-modal #root .board__tag,
-.has-modal #root .guide {
+.has-modal #root .guide::after,
+.has-modal #root .guide__go {
   animation-play-state: paused;
 }
 

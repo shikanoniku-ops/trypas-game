@@ -225,6 +225,7 @@ function App() {
           gameMode={gameMode}
           scores={scores}
           winner={winner}
+          gameOverReason={gameOverReason}
           elapsedTime={elapsedTime}
           moveHistory={moveHistory}
           formatTime={formatTime}

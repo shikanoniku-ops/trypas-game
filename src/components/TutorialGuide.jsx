@@ -21,12 +21,16 @@ const GuideCard = ({ stepData, currentStep, totalSteps, score, onAdvance }) => {
     const isClickable = stepData.type === 'INTRO' || stepData.type === 'EXPLAIN' || stepData.type === 'COMPLETE';
     const isAction = stepData.type === 'REMOVE' || stepData.type === 'MOVE' || stepData.type === 'MOVE_TO';
     const isDone = stepData.type === 'COMPLETE';
+    // カードを押すと次へ進む段（下の1行を、押せる帯として見せる）
+    const isTap = isClickable && !isDone;
     const Tag = isClickable ? motion.button : motion.div;
 
     return (
         <Tag
             type={isClickable ? 'button' : undefined}
-            className={`guide tp-cut tp-glass ${isAction ? 'guide--act' : ''} ${isDone ? 'guide--done' : ''}`.trim()}
+            className={['guide', 'tp-cut', isTap ? 'guide--tap' : '', isAction ? 'guide--act' : '', isDone ? 'guide--done' : '']
+                .filter(Boolean)
+                .join(' ')}
             onClick={isClickable && isPresent ? onAdvance : undefined}
             style={isPresent ? undefined : { pointerEvents: 'none' }}
             initial={{ opacity: 0, y: -10 }}
@@ -48,8 +52,9 @@ const GuideCard = ({ stepData, currentStep, totalSteps, score, onAdvance }) => {
                 <p className="guide__text">{stepData.message}</p>
                 {stepData.subMessage && (
                     <p className="guide__sub">
-                        {isClickable && !isDone && <Icon name="tap" size={14} />}
+                        {isTap && <Icon name="tap" size={15} />}
                         <span>{stepData.subMessage}</span>
+                        {isTap && <Icon name="chevronRight" size={15} strokeWidth={2.2} className="guide__go" />}
                     </p>
                 )}
             </div>
