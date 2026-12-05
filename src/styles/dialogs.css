@@ -21,12 +21,6 @@
    並び：小さな英字と見出し → 説明と注記 → ON（主役）・OFF・「次回から表示しない」
    ============================================================ */
 
-/* 見出しの上の小さな英字（SOUND） */
-.audio-eyebrow {
-  display: block;
-  margin-bottom: 3px;
-}
-
 /* 本文：左のふちを見出しにそろえる */
 .tp-modal__body.audio-body {
   padding: 16px 24px var(--pad-b);

@@ -124,6 +124,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
         <Modal
             open={isOpen}
             onClose={handleClose}
+            eyebrow="Feedback"
             title="フィードバック"
             className="feedback-dialog"
             footer={

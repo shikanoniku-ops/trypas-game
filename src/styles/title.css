@@ -326,42 +326,14 @@
   line-height: 1.1;
 }
 
+/* 強さのひとこと（かんたん・ふつう・むずかしい） */
 .title-level__sub {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   line-height: 1.1;
-  text-transform: uppercase;
   color: var(--muted);
-}
-
-/* 「VS」の区切り */
-.title-or {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-family: var(--font-display);
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  letter-spacing: 0.3em;
-  color: var(--muted);
-}
-
-.title-or::before,
-.title-or::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-}
-
-.title-or::before {
-  background: linear-gradient(90deg, transparent, rgb(var(--line-rgb)));
-}
-
-.title-or::after {
-  background: linear-gradient(90deg, rgb(var(--line-rgb)), transparent);
 }
 
 /* ---- 下 ---- */

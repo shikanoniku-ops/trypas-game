@@ -7,7 +7,8 @@ const RulesModal = ({ open, onClose }) => (
     <Modal
         open={open}
         onClose={onClose}
-        title="Official Rulebook"
+        eyebrow="Official Rulebook"
+        title="遊び方"
         width="520px"
         footer={
             <Button variant="primary" block onClick={onClose}>

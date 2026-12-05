@@ -80,14 +80,8 @@ const InitialAudioModal = ({ onComplete, onEnableAudio }) => {
             width="380px"
             className="audio-dialog"
             bodyClassName="audio-body"
-            title={
-                <>
-                    <span className="tp-label audio-eyebrow" aria-hidden="true">
-                        SOUND
-                    </span>
-                    サウンド設定
-                </>
-            }
+            eyebrow="Sound"
+            title="サウンド設定"
             footer={
                 <>
                     <Button variant="solid" size="lg" icon="volumeOn" block onClick={() => handleSelection(true)}>

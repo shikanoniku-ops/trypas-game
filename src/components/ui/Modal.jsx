@@ -27,6 +27,7 @@ const syncBackground = () => {
  * 開くと窓の中へ、閉じると開く前の場所へ、キーボードの位置（フォーカス）を移す。
  * 窓が重なっているときは、いちばん手前の窓だけが Esc を受ける。
  *   title    … 見出し（省くと見出しの行ごと出さない）
+ *   eyebrow  … 見出しの上に添える小さな英字（飾り。読み上げない）
  *   footer   … 下に固定するボタンの並び
  *   width    … 窓の幅（既定 440px）
  *   scroll   … 本文を縦にスクロールさせる（既定 true）。続きがあるあいだは、本文の下のふちにしるしを出す
@@ -35,6 +36,7 @@ const Modal = ({
     open,
     onClose,
     title,
+    eyebrow,
     footer,
     width,
     scroll = true,
@@ -159,6 +161,11 @@ const Modal = ({
                             {title && (
                                 <div className="tp-modal__head">
                                     <h2 id={titleId} className="tp-modal__title">
+                                        {eyebrow && (
+                                            <span className="tp-label tp-modal__eyebrow" aria-hidden="true">
+                                                {eyebrow}
+                                            </span>
+                                        )}
                                         {title}
                                     </h2>
                                     {showClose && onClose && (

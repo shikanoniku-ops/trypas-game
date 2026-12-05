@@ -295,6 +295,12 @@
   text-wrap: balance;
 }
 
+/* 見出しの上の小さな英字（SOUND・OFFICIAL RULEBOOK・FEEDBACK） */
+.tp-modal__eyebrow {
+  display: block;
+  margin-bottom: 3px;
+}
+
 .tp-modal__close {
   position: relative;
   flex-shrink: 0;

@@ -27,9 +27,9 @@ const noop = () => {};
 
 // CPU の強さ（pips は強さのしるしの数）
 const CPU_LEVELS = [
-    { level: 'EASY', sub: 'Beginner', mode: 'CPU_EASY', pips: 1 },
-    { level: 'NORMAL', sub: 'Standard', mode: 'CPU_NORMAL', pips: 2 },
-    { level: 'HARD', sub: 'Expert', mode: 'CPU_HARD', pips: 3 },
+    { level: 'EASY', sub: 'かんたん', mode: 'CPU_EASY', pips: 1 },
+    { level: 'NORMAL', sub: 'ふつう', mode: 'CPU_NORMAL', pips: 2 },
+    { level: 'HARD', sub: 'むずかしい', mode: 'CPU_HARD', pips: 3 },
 ];
 
 // メニューの入れ替わり（main ⇔ vs ⇔ solo）
@@ -149,16 +149,17 @@ const TitleScreen = ({ onStart, onToggleAudio, isMuted }) => {
                                 </div>
                             </section>
 
-                            <div className="title-or">
-                                <span>VS</span>
-                            </div>
-
-                            <nav className="title-menu" aria-label="対戦のメニュー">
+                            <section className="title-group" aria-labelledby="title-vs-player">
+                                <h3 id="title-vs-player" className="tp-label title-group__label">
+                                    <span className="title-group__mark" aria-hidden="true" />
+                                    VS PLAYER
+                                </h3>
                                 <MenuItem icon="users" label="2 PLAYERS" caption="同じ画面でふたり" onClick={() => onStart('LOCAL')} />
-                                <Button variant="quiet" icon="arrowLeft" iconSize={16} block onClick={() => setMenuState('main')}>
-                                    BACK
-                                </Button>
-                            </nav>
+                            </section>
+
+                            <Button variant="quiet" icon="arrowLeft" iconSize={16} block onClick={() => setMenuState('main')}>
+                                BACK
+                            </Button>
                         </PresenceDiv>
                     )}
 

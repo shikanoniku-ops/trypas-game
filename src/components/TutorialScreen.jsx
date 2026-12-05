@@ -34,7 +34,13 @@ const TutorialScreen = ({ tutorial, onBackToTitle, onStartGame }) => {
                 <Button icon="arrowLeft" iconSize={16} onClick={onBackToTitle}>
                     TOPに戻る
                 </Button>
-                <Button variant="primary" icon="play" iconSize={14} onClick={onStartGame}>
+                {/* 進めているあいだは、案内のカードが主役。最後の段（クリア）で、このボタンを目立たせる */}
+                <Button
+                    variant={step?.type === 'COMPLETE' ? 'solid' : 'default'}
+                    icon="play"
+                    iconSize={14}
+                    onClick={onStartGame}
+                >
                     ゲームを始める
                 </Button>
             </div>
