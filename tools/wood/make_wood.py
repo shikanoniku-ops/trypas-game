@@ -4,12 +4,14 @@ TRYPAS の木目の画像を作る道具（開発のときだけ使う。アプ�
 
 作るもの（src/assets/textures/ に置く）:
   wood-board.webp … 盤の木（ウォールナット）。盤と同じ遠近で描いてあるので、盤の枠いっぱいに重ねるだけで合う
-  wood-table.webp … 卓の木（濃い色の板張り）。縦横に並べても継ぎ目が出ない
+  wood-table.webp … 卓の木（いぶした色の板張り）。縦横に並べても継ぎ目が出ない
+  wood-plate.webp … ボタンや表示の地にする木（卓と同じ色の1枚板。すき間も継ぎ目も無い）
 
 使い方（trypas-web の中で）:
-  python -X utf8 tools/wood/make_wood.py            # 両方作る
+  python -X utf8 tools/wood/make_wood.py            # 全部作る
   python -X utf8 tools/wood/make_wood.py board      # 盤だけ
   python -X utf8 tools/wood/make_wood.py table      # 卓だけ
+  python -X utf8 tools/wood/make_wood.py plate      # 板だけ
   python -X utf8 tools/wood/make_wood.py board --preview C:/path/preview.png   # 確かめ用の PNG も出す
 
 必要なもの: Python 3 / numpy / Pillow（numpy は基本の計算だけを使う。numpy.random と numpy.fft は使わない）
@@ -206,13 +208,13 @@ def make_board(width=1280, supersample=2):
     return img
 
 
-# ---------- 卓の木（濃い色の板張り） ----------
-EBONY = [
-    (0.00, (9, 6, 4)),
-    (0.35, (27, 18, 12)),
-    (0.60, (43, 29, 19)),
-    (0.82, (60, 42, 28)),
-    (1.00, (82, 59, 40)),
+# ---------- 卓の木（いぶした色の板張り。盤より一段暗いが、木だと分かる明るさにする） ----------
+SMOKED = [
+    (0.00, (20, 13, 8)),
+    (0.35, (50, 34, 22)),
+    (0.60, (76, 53, 35)),
+    (0.82, (100, 71, 47)),
+    (1.00, (126, 92, 61)),
 ]
 
 
@@ -268,7 +270,37 @@ def make_table(size=1280, planks=6, supersample=2):
     joint = 1.0 - smoothstep(0.0, 1.8 * k, dx)
     val = val - 0.36 * joint
 
-    rgb = ramp(val, EBONY)
+    rgb = ramp(val, SMOKED)
+    img = to_image(rgb)
+    if supersample > 1:
+        img = img.resize((size, size), Image.LANCZOS)
+    return img
+
+
+# ---------- 板（ボタンや表示の地にする木。1枚板なので、すき間も継ぎ目も無い） ----------
+def make_plate(size=640, rings=44, supersample=2):
+    """卓と同じ木の、すき間と継ぎ目の無い1枚板。目は横に走る。縦横に並べても継ぎ目が出ない
+    （年輪の本数 rings を整数にして、上下の端で目がつながるようにしてある）。"""
+    n = size * supersample
+    ys, xs = np.meshgrid(np.arange(n) + 0.5, np.arange(n) + 0.5, indexing='ij')
+
+    k = supersample
+    warp = smooth_noise(n, n, 30.0 * k, 300.0 * k, 41)
+    warp2 = smooth_noise(n, n, 8.0 * k, 110.0 * k, 42)
+    tone = smooth_noise(n, n, 110.0 * k, 300.0 * k, 43)
+    fibre = smooth_noise(n, n, 1.1 * k, 90.0 * k, 44)
+    fibre2 = smooth_noise(n, n, 0.6 * k, 28.0 * k, 45)
+
+    t = (ys / n) * rings + 0.5 * warp + 0.15 * warp2
+    frac = t - np.floor(t)
+    late = smoothstep(0.35, 0.93, frac) * (1.0 - smoothstep(0.93, 1.0, frac))
+    # 年輪ごとの濃さのむら（本数で割った余りで決めるので、上下の端でもつながる）
+    ring_id = np.mod(np.floor(t), rings)
+    ring_var = 0.7 + 0.3 * np.sin(ring_id * 12.9898 + 1.7)
+
+    val = 0.5 + 0.06 * tone - 0.2 * late * ring_var + 0.045 * fibre + 0.03 * fibre2
+
+    rgb = ramp(val, SMOKED)
     img = to_image(rgb)
     if supersample > 1:
         img = img.resize((size, size), Image.LANCZOS)
@@ -276,9 +308,10 @@ def make_table(size=1280, planks=6, supersample=2):
 
 
 def main(argv):
-    targets = [a for a in argv if not a.startswith('--') and a in ('board', 'table')]
+    names = ('board', 'table', 'plate')
+    targets = [a for a in argv if not a.startswith('--') and a in names]
     if not targets:
-        targets = ['board', 'table']
+        targets = list(names)
     preview = None
     if '--preview' in argv:
         preview = argv[argv.index('--preview') + 1]
@@ -288,6 +321,10 @@ def main(argv):
             img = make_board()
             path = os.path.join(OUT_DIR, 'wood-board.webp')
             img.save(path, 'WEBP', quality=80, method=6)
+        elif name == 'plate':
+            img = make_plate()
+            path = os.path.join(OUT_DIR, 'wood-plate.webp')
+            img.save(path, 'WEBP', quality=72, method=6)
         else:
             img = make_table()
             path = os.path.join(OUT_DIR, 'wood-table.webp')

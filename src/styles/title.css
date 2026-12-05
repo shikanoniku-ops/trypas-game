@@ -21,6 +21,7 @@
 .title-top__tag {
   margin: 0;
   letter-spacing: 0.3em;
+  text-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.9);
 }
 
 /* ---- ロゴと版 ---- */
@@ -79,7 +80,12 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  /* 映り込みの段（.floor）は盤に 20px 重ねてある。背の低い画面でその段が 0 になっても、
+     下のメニューが盤に重ならないように、同じだけ下を空ける */
+  padding-bottom: 20px;
   pointer-events: none;
+  /* 盤から卓へ伸びる光の線は、メニューの手前で切る（上と左右は切らない） */
+  clip-path: inset(-2000px -2000px 0 -2000px);
 }
 
 /* 盤の左上の空いた角に、縦書きの名前を小さく添える */
@@ -93,9 +99,10 @@
   font-weight: 500;
   letter-spacing: 0.5em;
   line-height: 1;
-  color: rgb(var(--muted-rgb) / 0.75);
+  color: rgb(var(--text-rgb) / 0.8);
+  text-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.9);
   padding-left: 7px;
-  border-left: 1px solid rgb(var(--ice-rgb) / 0.45);
+  border-left: 1px solid rgb(var(--ice-rgb) / 0.6);
 }
 
 /* 盤が小さいとき（背の低い画面）は、名前がコマに重なるので出さない */
@@ -105,8 +112,10 @@
   }
 }
 
-/* ---- メニューの行 ---- */
+/* ---- メニューの行（盤から卓へ伸びる光の線より手前に置く） ---- */
 .title-menu {
+  position: relative;
+  z-index: 2;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -136,10 +145,10 @@
   height: 32px;
   display: grid;
   place-items: center;
-  border: 1px solid rgb(var(--line-rgb));
+  border: 1px solid var(--hairline);
   border-radius: 50%;
-  color: rgb(var(--text-rgb) / 0.8);
-  background: rgb(var(--ink-rgb) / 0.45);
+  color: rgb(var(--text-rgb) / 0.85);
+  background: rgb(var(--ink-rgb) / 0.5);
 }
 
 .title-item__text {
@@ -174,7 +183,7 @@
 /* その画面でいちばん押してほしい1行 */
 .title-item--lead {
   --edge: rgb(var(--ice-rgb) / 0.7);
-  --fill: linear-gradient(180deg, rgb(var(--ice-rgb) / 0.15) 0%, rgb(var(--ice-rgb) / 0.05) 100%), rgb(12 15 23 / 0.92);
+  --fill: linear-gradient(180deg, rgb(var(--ice-rgb) / 0.14) 0%, rgb(var(--ice-rgb) / 0.04) 100%), var(--plate);
 }
 
 .title-item--lead .title-item__label,

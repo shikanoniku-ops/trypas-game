@@ -3,14 +3,14 @@
    色は tokens.css の変数だけを使う。画面ごとの CSS はここを組み合わせる。
    ============================================================ */
 
-/* ---- 角を斜めに落とした枠 ----
+/* ---- 角を斜めに落とした枠（いぶした木の板に、細い真鍮のふち） ----
    盤の三角に合わせて、左上と右下の角を落とす。
    --c ＝落とす幅／--edge ＝ふちの色／--fill ＝面（色でもグラデーションでもよい） */
 .tp-cut {
   --c: var(--cut);
   --k: calc(var(--c) * 0.7071);
-  --edge: rgb(var(--line-rgb) / 0.95);
-  --fill: linear-gradient(180deg, rgb(23 27 39 / 0.9) 0%, rgb(10 12 19 / 0.9) 100%);
+  --edge: var(--hairline);
+  --fill: var(--plate);
 
   position: relative;
   border: 1px solid var(--edge);
@@ -21,7 +21,23 @@
   clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
 }
 
-/* 面をすりガラスにする（奥の空間がぼんやり透ける） */
+/* 角を落とした形は、外側に出る枠（キーボードで選んだときの枠）を切り取ってしまうので、内側に出す */
+.tp-cut:focus-visible {
+  outline-offset: -4px;
+}
+
+/* 隣り合う板が同じ木目にならないように、並びの順で木目の位置をずらす */
+.tp-cut:nth-child(3n + 2) {
+  --gx: 12%;
+  --gy: 78%;
+}
+
+.tp-cut:nth-child(3n) {
+  --gx: 86%;
+  --gy: 24%;
+}
+
+/* 面をすりガラスにする（面を透かした板だけに効く。奥の空間がぼんやり透ける） */
 .tp-glass {
   -webkit-backdrop-filter: blur(10px) saturate(1.2);
   backdrop-filter: blur(10px) saturate(1.2);
@@ -69,8 +85,8 @@
 /* ---- ボタン ---- */
 .tp-btn {
   --c: var(--cut-sm);
-  --edge: rgb(var(--line-rgb) / 0.95);
-  --fill: linear-gradient(180deg, rgb(28 33 47 / 0.92) 0%, rgb(15 18 27 / 0.92) 100%);
+  --edge: var(--hairline);
+  --fill: var(--plate-raised);
 
   display: inline-flex;
   align-items: center;
@@ -86,6 +102,7 @@
   text-transform: uppercase;
   text-align: center;
   color: var(--text);
+  text-shadow: 0 1px 1px rgb(var(--shadow-rgb) / 0.6);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -134,23 +151,23 @@
 
 /* 主なボタン（アクセントの線） */
 .tp-btn--primary {
-  --edge: rgb(var(--ice-rgb) / 0.7);
-  --fill: linear-gradient(180deg, rgb(var(--ice-rgb) / 0.16) 0%, rgb(var(--ice-rgb) / 0.06) 100%), rgb(12 15 23 / 0.92);
+  --edge: rgb(var(--ice-rgb) / 0.66);
+  --fill: linear-gradient(180deg, rgb(var(--ice-rgb) / 0.15) 0%, rgb(var(--ice-rgb) / 0.05) 100%), var(--plate);
   color: var(--ice);
 }
 
-/* その画面でいちばん押してほしい1つだけ（塗り） */
+/* その画面でいちばん押してほしい1つだけ（光る板） */
 .tp-btn--solid {
   --edge: var(--ice);
-  --fill: linear-gradient(180deg, #b7f1f8 0%, var(--ice) 55%, #63c6d4 100%);
-  color: #04222a;
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.3);
+  --fill: linear-gradient(180deg, color-mix(in srgb, var(--ice) 88%, white) 0%, color-mix(in srgb, var(--ice) 86%, black) 54%, color-mix(in srgb, var(--ice) 66%, black) 100%);
+  color: var(--solid-ink);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.22);
 }
 
 /* やり直しの効かない操作（リセット・終了） */
 .tp-btn--danger {
-  --edge: rgb(var(--danger-rgb) / 0.55);
-  --fill: linear-gradient(180deg, rgb(var(--danger-rgb) / 0.13) 0%, rgb(var(--danger-rgb) / 0.05) 100%), rgb(12 15 23 / 0.92);
+  --edge: rgb(var(--danger-rgb) / 0.5);
+  --fill: linear-gradient(180deg, rgb(var(--danger-rgb) / 0.12) 0%, rgb(var(--danger-rgb) / 0.04) 100%), var(--plate);
   color: var(--danger);
 }
 
@@ -159,6 +176,7 @@
   --edge: transparent;
   --fill: transparent;
   color: var(--muted);
+  text-shadow: 0 1px 2px rgb(var(--shadow-rgb) / 0.8);
 }
 
 /* アイコンだけのボタン */
@@ -170,8 +188,8 @@
 /* ---- 札（いまの状態を示す小さな表示） ---- */
 .tp-pill {
   --c: 5px;
-  --edge: rgb(var(--turn-rgb) / 0.5);
-  --fill: linear-gradient(180deg, rgb(var(--turn-rgb) / 0.14), rgb(var(--turn-rgb) / 0.05)), rgb(9 11 18 / 0.85);
+  --edge: rgb(var(--turn-rgb) / 0.55);
+  --fill: linear-gradient(180deg, rgb(var(--turn-rgb) / 0.14), rgb(var(--turn-rgb) / 0.05)), var(--plate-base);
 
   display: inline-flex;
   align-items: center;
@@ -206,7 +224,7 @@
 .tp-logo {
   display: block;
   height: auto;
-  filter: drop-shadow(0 0 14px rgb(var(--ice-rgb) / 0.22));
+  filter: drop-shadow(0 1px 2px rgb(var(--shadow-rgb) / 0.85)) drop-shadow(0 0 14px rgb(var(--ice-rgb) / 0.16));
   user-select: none;
   -webkit-user-drag: none;
 }
@@ -230,13 +248,13 @@
   max-height: 100%;
   min-height: 0;
   display: flex;
-  filter: drop-shadow(0 30px 44px rgb(0 0 0 / 0.75));
+  filter: drop-shadow(0 30px 44px rgb(var(--shadow-rgb) / 0.8));
 }
 
 .tp-modal__dialog {
   --c: 18px;
-  --edge: rgb(var(--line-rgb));
-  --fill: linear-gradient(180deg, #171b28 0%, #0c0e16 100%);
+  --edge: var(--hairline);
+  --fill: var(--plate-deep);
 
   width: 100%;
   max-height: 100%;
@@ -270,6 +288,7 @@
 }
 
 .tp-modal__close {
+  position: relative;
   flex-shrink: 0;
   width: 36px;
   height: 36px;
@@ -280,6 +299,13 @@
   background: transparent;
   color: var(--muted);
   cursor: pointer;
+}
+
+/* 見た目は 36px のまま、押せる範囲を 44px に広げる */
+.tp-modal__close::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 
 @media (hover: hover) {

@@ -1,54 +1,64 @@
 /* ============================================================
    TRYPAS のデザインの決まり（色・文字・奥行き）
 
-   考え方：暗い部屋に、盤だけが灯っている。コマは灯り。取るたびに1つ消える。
+   考え方：木目調のサイバーパンク。
+           あたたかい灯りの下、木の卓に木の盤が置いてある。コマはガラスの玉。
+           光は細い線だけ（盤のふち・選んだコマ・動かせる先）。面は光らせない。
            まわりの文字と枠は静かに。色を強く使うのはコマだけ。
    ============================================================ */
 
 :root {
   color-scheme: dark;
 
-  /* ---- 色（まわりは6色。コマの5色は下に別で持つ） ---- */
-  --ink: #05060b;      /* 部屋の闇（いちばん奥） */
-  --panel: #10131c;    /* 面（パネル・盤の上面） */
-  --line: #2b3144;     /* 罫・ふち */
-  --text: #e6e9f2;     /* 文字 */
-  --muted: #8a91a8;    /* 控えめな文字・ラベル */
-  --ice: #8fe4ef;      /* アクセント：先手（YOU・P1）と、押せるもの */
-  --ember: #ff9a7c;    /* 後手（CPU・P2）の灯り */
+  /* ---- 色（まわりの色。コマの5色は下に別で持つ） ---- */
+  --ink: #120c08;      /* 卓の影（いちばん暗い所） */
+  --panel: #20170f;    /* 面（いぶした木の板） */
+  --line: #5c4731;     /* 罫・ふち（木に沈んだ線） */
+  --text: #f5ede0;     /* 文字（生成り） */
+  --muted: #b9aa94;    /* 控えめな文字・ラベル */
+  --ice: #6fe6d6;      /* アクセント：先手（YOU・P1）と、押せるもの（青緑の光） */
+  --ember: #ff8fbc;    /* 後手（CPU・P2）の光（桃色） */
+  --brass: #d8b678;    /* 真鍮（枠の細い線・盤の象嵌） */
 
   /* 透明度を付けて使うための分解（rgb の3つの数） */
-  --ink-rgb: 5 6 11;
-  --panel-rgb: 16 19 28;
-  --line-rgb: 43 49 68;
-  --text-rgb: 230 233 242;
-  --muted-rgb: 138 145 168;
-  --ice-rgb: 143 228 239;
-  --ember-rgb: 255 154 124;
+  --ink-rgb: 18 12 8;
+  --panel-rgb: 32 23 15;
+  --line-rgb: 92 71 49;
+  --text-rgb: 245 237 224;
+  --muted-rgb: 185 170 148;
+  --ice-rgb: 111 230 214;
+  --ember-rgb: 255 143 188;
+  --brass-rgb: 216 182 120;
 
   /* 面の段（奥 → 手前） */
-  --surface-0: #0a0c13;
-  --surface-1: #10131c;
-  --surface-2: #171b27;
-  --surface-3: #1f2433;
+  --surface-0: #150e09;
+  --surface-1: #1e150e;
+  --surface-2: #291d14;
+  --surface-3: #35261a;
+
+  /* 板（パネル・ボタン・窓）の面は、この下の「板の面」の決まりで決める */
+  --plate-base: rgb(26 18 12 / 0.9);   /* アクセントの色を薄く重ねるときの下地 */
+  --hairline: rgb(var(--brass-rgb) / 0.36);       /* 板のふちの細い真鍮の線 */
+  --hairline-soft: rgb(var(--brass-rgb) / 0.2);
+  --solid-ink: #06302b;                /* 光る板（いちばん押してほしいボタン）の上の文字 */
 
   /* 知らせの色（アクセントとは別） */
-  --warn: #f2c96b;
-  --warn-rgb: 242 201 107;
-  --danger: #ff7b7b;
-  --danger-rgb: 255 123 123;
+  --warn: #f3ca7c;
+  --warn-rgb: 243 202 124;
+  --danger: #ff9480;
+  --danger-rgb: 255 148 128;
 
-  /* いまの手番の灯り（画面の側で --ice か --ember に切り替える） */
+  /* いまの手番の光（画面の側で --ice か --ember に切り替える） */
   --turn: var(--ice);
   --turn-rgb: var(--ice-rgb);
 
   /* ---- コマの5色（明るい所・基本・影・いちばん暗い所） ---- */
-  --piece-red-hi: #ffb3a8;    --piece-red: #f4545c;    --piece-red-lo: #b3242f;    --piece-red-deep: #6d0f1c;
-  --piece-yellow-hi: #fff6b8; --piece-yellow: #f6d24a; --piece-yellow-lo: #c2921a; --piece-yellow-deep: #7b5a07;
-  --piece-green-hi: #b5f7c9;  --piece-green: #36cf7e;  --piece-green-lo: #159058;  --piece-green-deep: #0a5637;
-  --piece-blue-hi: #b4e9ff;   --piece-blue: #42aee9;   --piece-blue-lo: #1c6dbd;   --piece-blue-deep: #0d3f7a;
-  --piece-white-hi: #ffffff;  --piece-white: #e8edf5;  --piece-white-lo: #aab4c6;  --piece-white-deep: #6f7a90;
-  --piece-ink: #0b0d14;       /* コマの数字 */
+  --piece-red-hi: #ffb9b0;    --piece-red: #f04a55;    --piece-red-lo: #ad1f2d;    --piece-red-deep: #5e0c18;
+  --piece-yellow-hi: #fff7bd; --piece-yellow: #f8d549; --piece-yellow-lo: #c2921a; --piece-yellow-deep: #76540a;
+  --piece-green-hi: #b9f8cd;  --piece-green: #33cc7d;  --piece-green-lo: #138a54;  --piece-green-deep: #084e32;
+  --piece-blue-hi: #b9ebff;   --piece-blue: #3fa9ea;   --piece-blue-lo: #1a68b8;   --piece-blue-deep: #0b396f;
+  --piece-white-hi: #ffffff;  --piece-white: #eef0f4;  --piece-white-lo: #b1b6c2;  --piece-white-deep: #6c7180;
+  --piece-ink: #17100b;       /* コマの数字 */
 
   /* ---- 文字 ---- */
   --font-display: 'Chakra Petch', 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', Meiryo, system-ui, sans-serif;
@@ -70,8 +80,9 @@
   --radius: 4px;
 
   /* ---- 奥行き（影） ---- */
-  --shadow-panel: 0 18px 40px -18px rgb(0 0 0 / 0.85), 0 2px 6px rgb(0 0 0 / 0.45);
-  --shadow-float: 0 30px 60px -24px rgb(0 0 0 / 0.9), 0 8px 18px rgb(0 0 0 / 0.5);
+  --shadow-rgb: 9 5 2;    /* 影の色（あたたかい黒） */
+  --shadow-panel: 0 18px 40px -18px rgb(var(--shadow-rgb) / 0.85), 0 2px 6px rgb(var(--shadow-rgb) / 0.45);
+  --shadow-float: 0 30px 60px -24px rgb(var(--shadow-rgb) / 0.9), 0 8px 18px rgb(var(--shadow-rgb) / 0.5);
   --glow-turn: 0 0 18px rgb(var(--turn-rgb) / 0.28);
 
   /* ---- 動き ---- */
@@ -87,7 +98,19 @@
   --safe-right: env(safe-area-inset-right, 0px);
 }
 
-/* 後手の番のときに付ける（画面のいちばん外の箱に付けると、中の灯りが全部切り替わる） */
+/* 後手の番のときに付ける（画面のいちばん外の箱に付けると、中の光が全部切り替わる） */
+/* 板（パネル・ボタン・窓）の面：いぶした木の板。木目の画像に、暗い色を重ねて落ち着かせる。
+   木目の位置は --gx・--gy でずらせる（隣り合う板が同じ柄にならないように。ui.css を参照）。
+   :root だけで決めると、木目の位置が :root の値（50%）に固まって板ごとにずらせないので、
+   板そのもの（.tp-cut）の上でも決める（var() は、変数を決めた要素の上で値に直される）。 */
+:root,
+.tp-cut {
+  --grain: url('../assets/textures/wood-plate.webp') var(--gx, 50%) var(--gy, 50%) / 420px 420px;
+  --plate: linear-gradient(180deg, rgb(44 31 21 / 0.78) 0%, rgb(22 15 10 / 0.9) 100%), var(--grain);
+  --plate-raised: linear-gradient(180deg, rgb(62 45 31 / 0.7) 0%, rgb(31 22 15 / 0.86) 100%), var(--grain);
+  --plate-deep: linear-gradient(180deg, rgb(37 26 18 / 0.9) 0%, rgb(18 12 8 / 0.95) 100%), var(--grain);
+}
+
 .turn-ember {
   --turn: var(--ember);
   --turn-rgb: var(--ember-rgb);

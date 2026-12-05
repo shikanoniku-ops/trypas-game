@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>TRYPAS（確かめ用：隠れたタブでも先へ進む）</title>
+    <!--
+      開発のときだけ使う確かめ用のページ（アプリの動作には関係しない。本番には入らない）。
+      開発サーバーで http://localhost:<port>/tools/shoot/play.html を開くと、いつものアプリがそのまま動く。
+      違いは2つ：
+        1. 画面に出ていないタブでは requestAnimationFrame が止まるので、時計で回す。
+        2. 画面に出ていないタブではブラウザのアニメーションが進まず、framer-motion の動き
+           （画面の切り替え・コマの出入り）が終わらなくなるので、動きを飛ばして結果だけにする。
+      画面を見ずに、スクリプトで通しの操作（押す → 画面が変わる）を確かめるときに使う。
+      動きの見た目そのものは、ふつうのページ（/）を画面に出して確かめる。
+    -->
+    <script>
+      window.requestAnimationFrame = (callback) => window.setTimeout(() => callback(performance.now()), 16);
+      window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import { MotionGlobalConfig } from 'framer-motion';
+
+      MotionGlobalConfig.skipAnimations = true;
+      import('/src/main.jsx');
+    </script>
+  </body>
+</html>

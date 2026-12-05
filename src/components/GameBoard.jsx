@@ -17,22 +17,29 @@ const EASE_MOVE = [0.32, 0.02, 0.2, 1];
 // コマの位置は、盤と同じ大きさの透明な台（.board-piece）を transform でずらして決める。
 // 台の原点（左上）がコマの接する点になるので、拡大・縮小もその点を中心に起きる。
 // 遠近の倍率（手前ほど大きい）は、内側の .board-piece__scale が受け持つ。
+//
+// 下の3つは、受け取る custom に場所（spot）が入っていないことがある。
+// AnimatePresence に custom を渡していると、framer-motion は「いまの見た目から外れた値を元に戻す」ときに、
+// コマ自身の custom（場所つき）ではなく AnimatePresence の custom（場所なし）で enter を呼ぶ。
+// たとえば、取られて消えていく途中のコマがいるあいだに配り直し・リプレイの「戻る」が起きたとき。
+// 場所が無いときは位置を返さない（位置は動かさない）。ここで落ちると、画面全体が消える。
+const placeAt = (spot, lift = 0) =>
+    SPOTS[spot] ? { x: `${SPOTS[spot].left}%`, y: `${SPOTS[spot].top - lift}%` } : {};
+
 const pieceVariants = {
     // 盤に置かれるとき。配り直し（deal）は上の段から順にふわっと降りる
-    enter: ({ spot, eventType }) => ({
-        x: `${SPOTS[spot].left}%`,
-        y: `${SPOTS[spot].top - (eventType === 'deal' ? 4 : 0)}%`,
+    enter: ({ spot, eventType } = {}) => ({
+        ...placeAt(spot, eventType === 'deal' ? 4 : 0),
         scale: eventType === 'deal' ? 1 : 0.7,
         opacity: 0,
     }),
-    rest: ({ spot, eventType }) => ({
-        x: `${SPOTS[spot].left}%`,
-        y: `${SPOTS[spot].top}%`,
+    rest: ({ spot, eventType } = {}) => ({
+        ...placeAt(spot),
         scale: 1,
         opacity: 1,
         transition:
             eventType === 'deal'
-                ? { duration: 0.42, delay: 0.05 + spot * 0.024, ease: [0.2, 0.7, 0.2, 1] }
+                ? { duration: 0.42, delay: 0.05 + (spot ?? 0) * 0.024, ease: [0.2, 0.7, 0.2, 1] }
                 : {
                       x: { duration: HOP_TIME, ease: EASE_MOVE },
                       y: { duration: HOP_TIME, ease: EASE_MOVE },
@@ -42,7 +49,7 @@ const pieceVariants = {
     }),
     // 盤から消えるとき（消えるコマには AnimatePresence の custom が渡るので、場所は分からない）。
     // 取られたコマは、飛んできたコマが上を通るころに光って消える
-    exit: ({ eventType }) => {
+    exit: ({ eventType } = {}) => {
         const taken = eventType === 'jump' || eventType === 'remove';
         return taken
             ? {

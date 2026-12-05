@@ -94,6 +94,15 @@ export function outlinePoints(rho, h = 0) {
     return toPoints(outlinePlane(rho).map((p) => place(projectPlane(p.X, p.Y, h))));
 }
 
+/** 盤の手前のふちの位置（平面の上の座標。X は盤の中心が 0、Y は手前が＋） */
+export const FRONT_Y = (SPOT_COORDINATES[10].y - VIEW.pivot) * VIEW.rowScale + SHAPE.slabRadius;
+
+/** 卓の上（盤の底の高さ）の点を、枠の中の点にする。X・Y は平面の上の座標（枠の外にはみ出してよい） */
+export function tablePoint(X, Y) {
+    const p = place(projectPlane(X, Y, -SHAPE.slabDepth));
+    return { x: fmt(p.x), y: fmt(p.y) };
+}
+
 /** 盤の側面（手前に見える厚み）。上の面の左右の端から下の面の左右の端までの帯と、下の面。 */
 function buildSide() {
     const top = outlinePlane(SHAPE.slabRadius).map((p) => place(projectPlane(p.X, p.Y, 0)));

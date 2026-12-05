@@ -1,6 +1,8 @@
 /* ============================================================
-   盤（GameBoard）。斜め上から見た立体の盤と、その上のコマ・目印・演出。
-   色は tokens.css の変数だけを使う。
+   盤（GameBoard）。斜め上から見た立体の木の盤と、その上のコマ・目印・演出。
+   盤の材質の色は .board の変数、ほかは tokens.css の変数を使う。
+   光るのは細い線だけ（手前のふち・選んだコマ・動かせる先・道すじ）。
+   明るい線の下には、暗い線を1本敷く（木の上でも読めるように）。
    ============================================================ */
 
 /* 置かれた場所いっぱいの中で、縦横比を保ったまま一番大きくなる */
@@ -14,15 +16,16 @@
 }
 
 .board {
-  /* 盤の材質 */
-  --slab: #20263a;
-  --slab-lit: #3d4868;
-  --slab-far: #121623;
-  --slab-side-top: #2a3044;
-  --slab-side-bottom: #07080d;
-  --socket: #0c0e16;
-  --socket-deep: #04050a;
-  --socket-lip: #1a1f2d;
+  /* 盤の材質（ウォールナットの板） */
+  --slab: #8a5f3c;            /* 木目の画像が読み込まれるまでの色 */
+  --slab-light: #ffe8c4;      /* 灯りが当たった所 */
+  --slab-shade: #1c0e05;      /* 陰 */
+  --slab-side-top: #6b472b;   /* 木口の上 */
+  --slab-side-bottom: #21130a;
+  --socket-deep: #120903;     /* くぼみの底 */
+  --socket-lip: #3a2212;
+  --recess: 28 14 6;          /* 明るい線の下に敷く、彫った溝の色（rgb の3つの数） */
+  --vein: rgb(var(--brass-rgb) / 0.5);   /* 溝の底の細い線 */
 
   position: relative;
   aspect-ratio: var(--board-aspect);
@@ -48,88 +51,165 @@
   pointer-events: none;
 }
 
+/* ---- 卓に埋めた光の線（盤から外へ伸びる） ---- */
+.board__trace-bed,
+.board__trace,
+.board__trace-pulse {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.board__trace-bed {
+  stroke: rgb(var(--recess) / 0.55);
+  stroke-width: 0.74;
+}
+
+.board__trace {
+  stroke: rgb(var(--turn-rgb) / 0.42);
+  stroke-width: 0.24;
+  transition: stroke 0.6s ease;
+}
+
+/* ときどき、盤から外へ向かって光の粒が走る */
+.board__trace-pulse {
+  stroke: var(--turn);
+  stroke-width: 0.42;
+  stroke-dasharray: 3 97;
+  stroke-dashoffset: 3;
+  opacity: 0;
+  filter: drop-shadow(0 0 0.8px var(--turn));
+  animation: board-trace-pulse 7s linear infinite;
+}
+
 /* ---- 盤の本体 ---- */
+.board__shadow {
+  fill: rgb(var(--shadow-rgb) / 0.62);
+}
+
 .board__floor {
   transition: opacity 0.6s ease;
 }
 
-.board__inlay {
-  fill: none;
-  stroke: rgb(255 255 255 / 0.055);
-  stroke-width: 0.22;
-  stroke-linejoin: round;
+.board__top {
+  fill: var(--slab);
 }
 
 .board__rim {
   fill: none;
-  stroke-width: 0.42;
+  stroke-width: 0.46;
   stroke-linejoin: round;
 }
 
-.board__led-glow {
-  stroke-width: 2.6;
+/* ふちの内側の真鍮の象嵌（彫った溝に、細い金の線が入っている） */
+.board__inlay-bed {
+  fill: none;
+  stroke: rgb(var(--recess) / 0.6);
+  stroke-width: 0.66;
+  stroke-linejoin: round;
+}
+
+.board__inlay {
+  fill: none;
+  stroke-width: 0.28;
+  stroke-linejoin: round;
+}
+
+/* 手前の側面の光の線 */
+.board__led-bed {
+  stroke: rgb(var(--recess) / 0.9);
+  stroke-width: 1.15;
   stroke-linecap: round;
-  opacity: 0.2;
+}
+
+.board__led-glow {
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.26;
 }
 
 .board__led {
-  stroke-width: 0.5;
+  stroke-width: 0.46;
   stroke-linecap: round;
-  opacity: 0.95;
+  opacity: 0.98;
 }
 
+/* 溝：彫った線（暗い）／下のふちに当たる光（明るい）／底の細い線 */
 .board__groove {
-  stroke: rgb(0 0 0 / 0.62);
-  stroke-width: 1.5;
+  stroke: rgb(var(--recess) / 0.66);
+  stroke-width: 1.2;
   stroke-linecap: round;
 }
 
-.board__glass {
-  stroke: rgb(var(--text-rgb) / 0.13);
-  stroke-width: 0.34;
+.board__groove-edge {
+  stroke: rgb(255 232 196 / 0.2);
+  stroke-width: 0.2;
   stroke-linecap: round;
 }
 
-.board__sockets ellipse {
+.board__vein {
+  stroke: var(--vein);
+  stroke-width: 0.26;
+  stroke-linecap: round;
+}
+
+.board__socket {
   stroke-width: 0.5;
 }
 
-/* ---- コマの灯り（コマが盤の上面を、自分の色で淡く照らす。取られると消える） ---- */
+/* コマ置きのまわりの真鍮の輪 */
+.board__socket-ring-bed {
+  fill: none;
+  stroke: rgb(var(--recess) / 0.55);
+  stroke-width: 0.6;
+}
+
+.board__socket-ring {
+  fill: none;
+  stroke: rgb(var(--brass-rgb) / 0.62);
+  stroke-width: 0.24;
+}
+
+/* ---- コマの色の映り（ガラスの玉が、盤の木に自分の色を淡く落とす。取られると消える） ---- */
 .board__glow {
   opacity: 0;
   transition: opacity 0.45s ease;
-  mix-blend-mode: screen;
 }
 
 .board__glow.is-lit {
-  opacity: 1;
+  opacity: 0.5;
 }
 
 /* ---- 目印（選んだコマ・動かせる先・道すじ） ---- */
 .board__path {
-  stroke: rgb(var(--turn-rgb) / 0.75);
-  stroke-width: 0.6;
+  stroke: var(--turn);
+  stroke-width: 0.62;
   stroke-linecap: round;
   stroke-dasharray: 1.2 1.6;
+  filter: drop-shadow(0 0 0.5px rgb(var(--recess) / 0.95)) drop-shadow(0 0 1.1px rgb(var(--turn-rgb) / 0.7));
   animation: board-path-flow 0.9s linear infinite;
 }
 
 .board__selected {
-  fill: rgb(var(--turn-rgb) / 0.1);
-  stroke: rgb(var(--turn-rgb) / 0.9);
-  stroke-width: 0.55;
+  fill: rgb(var(--turn-rgb) / 0.16);
+  stroke: var(--turn);
+  stroke-width: 0.6;
+  filter: drop-shadow(0 0 0.5px rgb(var(--recess) / 0.95));
 }
 
 .board__target-pool {
-  fill: rgb(var(--turn-rgb) / 0.14);
+  fill: rgb(var(--turn-rgb) / 0.2);
+  stroke: rgb(var(--recess) / 0.7);
+  stroke-width: 0.5;
 }
 
 .board__target-ring {
   fill: none;
   stroke: var(--turn);
-  stroke-width: 0.6;
+  stroke-width: 0.66;
   transform-box: fill-box;
   transform-origin: center;
+  filter: drop-shadow(0 0 0.45px rgb(var(--recess) / 0.95));
   animation: board-target-pulse 1.5s var(--ease-out) infinite;
 }
 
@@ -234,7 +314,7 @@
   height: calc(104% * var(--flatten));
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(0 0 0 / 0.72) 0%, rgb(0 0 0 / 0.4) 55%, rgb(0 0 0 / 0) 100%);
+  background: radial-gradient(closest-side, rgb(var(--shadow-rgb) / 0.8) 0%, rgb(var(--shadow-rgb) / 0.45) 55%, rgb(var(--shadow-rgb) / 0) 100%);
   transition: transform 0.22s var(--ease-out), opacity 0.22s var(--ease-out);
 }
 
@@ -377,6 +457,14 @@
 }
 
 /* ---- 動き ---- */
+@keyframes board-trace-pulse {
+  0% { stroke-dashoffset: 3; opacity: 0; }
+  4% { opacity: 0.9; }
+  30% { opacity: 0.5; }
+  46% { stroke-dashoffset: -97; opacity: 0; }
+  100% { stroke-dashoffset: -97; opacity: 0; }
+}
+
 @keyframes board-path-flow {
   to { stroke-dashoffset: -2.8; }
 }
@@ -434,6 +522,7 @@
 
 /* 動きを減らす設定のとき：位置を動かす演出をやめ、出たり消えたりだけにする */
 @media (prefers-reduced-motion: reduce) {
+  .board__trace-pulse,
   .board__path,
   .board__target-ring,
   .board__target-dot,
