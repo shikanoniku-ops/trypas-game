@@ -134,6 +134,11 @@ function App() {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  // 結果の窓を出してよい画面か。ゲームの画面にいるときだけ（タイトルやチュートリアルの上には出さない）。
+  // 終局の直前にタイトルへ戻ったときや、盤面の確認中にタイトルへ戻ってチュートリアルを始めたときは、
+  // 終局の状態（GAME_OVER）が残っているので、ここで止める。
+  const isGameScreen = gameStarted && !isTutorialMode;
+
   // 画面全体の灯りの色：対戦で後手（CPU・P2）の番のときだけ、あたたかい色にする
   const shownTurn = isReplaying ? replayTurn : turn;
   const isEmberTurn = gameStarted && !isTutorialMode && !isSoloMode && phase !== 'REMOVING' && shownTurn === 2;
@@ -193,7 +198,11 @@ function App() {
                   getGameHint={getGameHint}
                   onSpotClick={handleSpotClick}
                   onBackToTitle={handleBackToTitle}
-                  onReset={() => resetGame()}
+                  onReset={() => {
+                    // 盤面の確認中に押されたときは、確認も終わらせる（残すと、次の終局で結果の窓が出ない）
+                    setIsBoardOverview(false);
+                    resetGame();
+                  }}
                   onOpenRules={() => setShowRulesInGame(true)}
                   onCloseRules={() => setShowRulesInGame(false)}
                   onToggleAudio={toggleAudio}
@@ -209,7 +218,7 @@ function App() {
 
         {/* Game Over Modal */}
         <GameOverModal
-          phase={phase}
+          phase={isGameScreen ? phase : null}
           isReplaying={isReplaying}
           isBoardOverview={isBoardOverview}
           setIsBoardOverview={setIsBoardOverview}

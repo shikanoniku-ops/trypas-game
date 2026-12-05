@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, useIsPresent } from 'framer-motion';
 import { PIECE_SCORES } from '../constants/colors';
 import { useBoardPieces } from '../hooks/useBoardPieces';
@@ -18,53 +19,65 @@ const EASE_MOVE = [0.32, 0.02, 0.2, 1];
 // 台の原点（左上）がコマの接する点になるので、拡大・縮小もその点を中心に起きる。
 // 遠近の倍率（手前ほど大きい）は、内側の .board-piece__scale が受け持つ。
 //
-// 下の3つは、受け取る custom に場所（spot）が入っていないことがある。
+// 下の動き（enter・rest・exit）は、受け取る custom に場所（spot）が入っていないことがある。
 // AnimatePresence に custom を渡していると、framer-motion は「いまの見た目から外れた値を元に戻す」ときに、
 // コマ自身の custom（場所つき）ではなく AnimatePresence の custom（場所なし）で enter を呼ぶ。
-// たとえば、取られて消えていく途中のコマがいるあいだに配り直し・リプレイの「戻る」が起きたとき。
 // 場所が無いときは位置を返さない（位置は動かさない）。ここで落ちると、画面全体が消える。
 const placeAt = (spot, lift = 0) =>
     SPOTS[spot] ? { x: `${SPOTS[spot].left}%`, y: `${SPOTS[spot].top - lift}%` } : {};
 
-const pieceVariants = {
-    // 盤に置かれるとき。配り直し（deal）は上の段から順にふわっと降りる
-    enter: ({ spot, eventType } = {}) => ({
-        ...placeAt(spot, eventType === 'deal' ? 4 : 0),
-        scale: eventType === 'deal' ? 1 : 0.7,
-        opacity: 0,
-    }),
-    rest: ({ spot, eventType } = {}) => ({
-        ...placeAt(spot),
-        scale: 1,
-        opacity: 1,
-        transition:
-            eventType === 'deal'
-                ? { duration: 0.42, delay: 0.05 + (spot ?? 0) * 0.024, ease: [0.2, 0.7, 0.2, 1] }
+// コマ1つ分の動き（置かれる・動く・消える）を作る。コマごとに1回だけ作り、消えるまで同じものを使う。
+//
+// 消え方は、消え始めたときの出来事で一度だけ決めて、そのあと出来事が変わっても変えない。
+// 消えていく途中のコマは、盤の出来事が変わるたびに exit を呼び直される。そこで返す値が変わると、
+// framer-motion は消える動きを最初からやり直し、先に始めた動きの「終わった」が届かなくなる。
+// AnimatePresence は、消えていくコマが全部終わるまでどれも片づけないので、1つでも届かないと、
+// 見えなくなったコマが画面の裏に残り続ける（例：コマを取った直後に RESET・リプレイの「送る」の直後に「戻る」）。
+const makePieceVariants = () => {
+    let leaving = null; // 'jump'・'remove'（取られて消える）／'sweep'（配り直しなどで下がる）
+
+    return {
+        // 盤に置かれるとき。配り直し（deal）は上の段から順にふわっと降りる
+        enter: ({ spot, eventType } = {}) => ({
+            ...placeAt(spot, eventType === 'deal' ? 4 : 0),
+            scale: eventType === 'deal' ? 1 : 0.7,
+            opacity: 0,
+        }),
+        rest: ({ spot, eventType } = {}) => ({
+            ...placeAt(spot),
+            scale: 1,
+            opacity: 1,
+            transition:
+                eventType === 'deal'
+                    ? { duration: 0.42, delay: 0.05 + (spot ?? 0) * 0.024, ease: [0.2, 0.7, 0.2, 1] }
+                    : {
+                          x: { duration: HOP_TIME, ease: EASE_MOVE },
+                          y: { duration: HOP_TIME, ease: EASE_MOVE },
+                          scale: { duration: 0.25 },
+                          opacity: { duration: 0.25 },
+                      },
+        }),
+        // 盤から消えるとき（消えるコマには AnimatePresence の custom が渡るので、場所は分からない）。
+        // 取られたコマは、飛んできたコマが上を通るころに光って消える
+        exit: ({ eventType } = {}) => {
+            if (leaving === null) {
+                leaving = eventType === 'jump' || eventType === 'remove' ? eventType : 'sweep';
+            }
+            return leaving === 'sweep'
+                ? { opacity: 0, transition: { duration: 0.18 } }
                 : {
-                      x: { duration: HOP_TIME, ease: EASE_MOVE },
-                      y: { duration: HOP_TIME, ease: EASE_MOVE },
-                      scale: { duration: 0.25 },
-                      opacity: { duration: 0.25 },
-                  },
-    }),
-    // 盤から消えるとき（消えるコマには AnimatePresence の custom が渡るので、場所は分からない）。
-    // 取られたコマは、飛んできたコマが上を通るころに光って消える
-    exit: ({ eventType } = {}) => {
-        const taken = eventType === 'jump' || eventType === 'remove';
-        return taken
-            ? {
-                  opacity: [1, 1, 0],
-                  scale: [1, 1.14, 0.5],
-                  filter: ['brightness(1)', 'brightness(1.8)', 'brightness(1.2)'],
-                  transition: {
-                      duration: 0.36,
-                      times: [0, 0.4, 1],
-                      delay: eventType === 'jump' ? HOP_TIME * 0.45 : 0,
-                      ease: 'easeOut',
-                  },
-              }
-            : { opacity: 0, transition: { duration: 0.18 } };
-    },
+                      opacity: [1, 1, 0],
+                      scale: [1, 1.14, 0.5],
+                      filter: ['brightness(1)', 'brightness(1.8)', 'brightness(1.2)'],
+                      transition: {
+                          duration: 0.36,
+                          times: [0, 0.4, 1],
+                          delay: leaving === 'jump' ? HOP_TIME * 0.45 : 0,
+                          ease: 'easeOut',
+                      },
+                  };
+        },
+    };
 };
 
 /**
@@ -90,6 +103,66 @@ const PieceHit = ({ onPress, children, ...rest }) => {
 };
 
 /**
+ * 盤の上のコマ1つ。
+ * 盤から外れたあとも、消える動きが終わるまでは AnimatePresence が「外れる直前の姿」のまま残す。
+ */
+const BoardPiece = ({ piece, event, isSelected, isGuided, isTake, onSpotClick }) => {
+    const [variants] = useState(makePieceVariants);
+
+    // 直前の出来事で、このコマが飛んだか
+    const hopped = (event.type === 'jump' || event.type === 'unjump') && event.pieceId === piece.id;
+
+    // 「飛んでいる」印（is-moving）は、着地したら外す。
+    // 付けたままにすると、跳ねる動きの最後の姿（盤に下りた姿）が居座って、そのコマを続けて選んでも
+    // 持ち上がらない。手前のコマより上に描く順番（z-index）も、次の手まで残ってしまう。
+    const [landedSeq, setLandedSeq] = useState(null);
+    useEffect(() => {
+        if (!hopped) return undefined;
+        const timer = setTimeout(() => setLandedSeq(event.seq), HOP_TIME * 1000 + 60);
+        return () => clearTimeout(timer);
+    }, [hopped, event.seq]);
+    const isMoving = hopped && landedSeq !== event.seq;
+
+    return (
+        <PresenceDiv
+            className={[
+                'board-piece',
+                isSelected ? 'is-selected' : '',
+                isMoving ? 'is-moving' : '',
+                isGuided ? 'is-guided' : '',
+                isTake ? 'is-take' : '',
+            ]
+                .filter(Boolean)
+                .join(' ')}
+            style={{ originX: 0, originY: 0, zIndex: isSelected || isMoving ? 60 : 10 + piece.spot }}
+            custom={{ spot: piece.spot, eventType: event.type }}
+            variants={variants}
+            initial="enter"
+            animate="rest"
+            exit="exit"
+        >
+            <div className="board-piece__scale" style={{ '--s': SPOTS[piece.spot].s }}>
+                <PieceHit
+                    onPress={() => onSpotClick(piece.spot)}
+                    aria-label={`${COLOR_NAMES[piece.color]}のコマ・${PIECE_SCORES[piece.color]}点（${spotName(piece.spot)}）`}
+                    aria-pressed={isSelected}
+                    data-spot={piece.spot}
+                    data-color={piece.color}
+                >
+                    {/* key を変えると、跳ねる動き（影と本体）が最初から再生される。着地では変えない */}
+                    <span className="board-piece__inner" key={hopped ? `hop-${event.seq}` : 'rest'}>
+                        <span className="board-piece__shadow" />
+                        <span className="board-piece__body">
+                            <Piece color={piece.color} />
+                        </span>
+                    </span>
+                </PieceHit>
+            </div>
+        </PresenceDiv>
+    );
+};
+
+/**
  * 盤。ルールの側から受け取るもの（board・onSpotClick・selectedSpot・validMoves・highlightSpots）は前と同じ。
  *   showGuideNumbers … チュートリアルで光っている場所に「3番」のような札を出す（案内文の番号と合わせる）
  *   children         … 盤の上に重ねるもの（凡例・タイマー・「TRYPAS!」の演出など）
@@ -104,6 +177,23 @@ const GameBoard = ({
     children,
 }) => {
     const { pieces, event } = useBoardPieces(board);
+
+    // 動かせる先のボタンは、押すと消える。キーボードで押したときにフォーカスが行き場を失わないように、
+    // そのボタンにフォーカスがあったときは、着いたコマへ移す。
+    const boardRef = useRef(null);
+    const focusAfterMove = useRef(null);
+    useEffect(() => {
+        const spot = focusAfterMove.current;
+        focusAfterMove.current = null;
+        if (spot === null || !board[spot]) return;
+        boardRef.current
+            ?.querySelector(`.board-piece__hit[data-spot="${spot}"]:not([tabindex="-1"])`)
+            ?.focus({ preventScroll: true });
+    }, [board]);
+    const pressOpenSpot = (event, spot) => {
+        focusAfterMove.current = document.activeElement === event.currentTarget ? spot : null;
+        onSpotClick(spot);
+    };
 
     const hasSelection = selectedSpot !== null && selectedSpot !== undefined && Boolean(board[selectedSpot]);
     const targets = validMoves.map((move) => move.end);
@@ -124,6 +214,7 @@ const GameBoard = ({
     return (
         <div className="board-fit">
             <div
+                ref={boardRef}
                 className="board"
                 style={{
                     '--board-aspect': BOARD_ASPECT,
@@ -209,7 +300,7 @@ const GameBoard = ({
                         type="button"
                         className="board__spot"
                         style={{ left: `${spot.left}%`, top: `${spot.top}%`, '--s': spot.s }}
-                        onClick={() => onSpotClick(spot.index)}
+                        onClick={(e) => pressOpenSpot(e, spot.index)}
                         aria-label={`${spotName(spot.index)}へ動かす`}
                         data-spot={spot.index}
                     />
@@ -218,55 +309,17 @@ const GameBoard = ({
                 {/* コマ */}
                 <div className="board__pieces">
                     <AnimatePresence custom={{ eventType: event.type }}>
-                        {pieces.map((piece) => {
-                            const isSelected = selectedSpot === piece.spot;
-                            const isMoving =
-                                (event.type === 'jump' || event.type === 'unjump') && event.pieceId === piece.id;
-                            const isGuided = highlightSpots.includes(piece.spot);
-                            const isTake = takeSpots.includes(piece.spot);
-                            const custom = { spot: piece.spot, eventType: event.type };
-                            return (
-                                <PresenceDiv
-                                    key={piece.id}
-                                    className={[
-                                        'board-piece',
-                                        isSelected ? 'is-selected' : '',
-                                        isMoving ? 'is-moving' : '',
-                                        isGuided ? 'is-guided' : '',
-                                        isTake ? 'is-take' : '',
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' ')}
-                                    style={{ originX: 0, originY: 0, zIndex: isSelected || isMoving ? 60 : 10 + piece.spot }}
-                                    custom={custom}
-                                    variants={pieceVariants}
-                                    initial="enter"
-                                    animate="rest"
-                                    exit="exit"
-                                >
-                                    <div className="board-piece__scale" style={{ '--s': SPOTS[piece.spot].s }}>
-                                        <PieceHit
-                                            onPress={() => onSpotClick(piece.spot)}
-                                            aria-label={`${COLOR_NAMES[piece.color]}のコマ・${PIECE_SCORES[piece.color]}点（${spotName(piece.spot)}）`}
-                                            aria-pressed={isSelected}
-                                            data-spot={piece.spot}
-                                            data-color={piece.color}
-                                        >
-                                            {/* key を変えると、跳ねる動き（影と本体）が最初から再生される */}
-                                            <span
-                                                className="board-piece__inner"
-                                                key={isMoving ? `hop-${event.seq}` : 'rest'}
-                                            >
-                                                <span className="board-piece__shadow" />
-                                                <span className="board-piece__body">
-                                                    <Piece color={piece.color} />
-                                                </span>
-                                            </span>
-                                        </PieceHit>
-                                    </div>
-                                </PresenceDiv>
-                            );
-                        })}
+                        {pieces.map((piece) => (
+                            <BoardPiece
+                                key={piece.id}
+                                piece={piece}
+                                event={event}
+                                isSelected={selectedSpot === piece.spot}
+                                isGuided={highlightSpots.includes(piece.spot)}
+                                isTake={takeSpots.includes(piece.spot)}
+                                onSpotClick={onSpotClick}
+                            />
+                        ))}
                     </AnimatePresence>
                 </div>
 
