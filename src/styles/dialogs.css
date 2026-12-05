@@ -119,6 +119,33 @@
   outline-offset: 2px;
 }
 
+/* 背の低い横長の画面（横向きのスマートフォン）：縦に積むと問いの文が隠れるので、
+   窓を横に広げて、ON と OFF を横に並べる。
+   窓の幅は親（.tp-modal__shadow）が持つので、:has() で広げる（:has() が使えないブラウザでは、縦に積んだまま）。 */
+@supports selector(:has(*)) {
+  @media (orientation: landscape) and (max-height: 420px) {
+    .tp-modal__shadow:has(> .audio-dialog) {
+      --modal-width: 560px !important;
+    }
+
+    .audio-dialog .tp-modal__foot {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 6px 8px;
+      padding: 8px 20px 12px;
+    }
+
+    .audio-dialog .tp-modal__foot .tp-btn {
+      min-height: 44px;
+    }
+
+    .audio-dialog .tp-modal__foot .audio-check {
+      grid-column: 1 / -1;
+      justify-self: center;
+    }
+  }
+}
+
 /* ============================================================
    フィードバック
    並び：見出しと✕ → 種別・お名前・内容（ここだけスクロールする）→ 注記・送信・失敗の知らせ
