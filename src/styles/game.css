@@ -714,9 +714,10 @@ button.guide--tap:active .guide__sub {
 }
 
 /* ---- 背の低い横長の画面（横向きのスマートフォン）：左に表示と操作、右に盤 ----
-   縦に積んだままだと盤が指先より小さくなるので、盤を右の列に出して、高さいっぱいに使う。 */
+   縦に積んだままだと盤が指先より小さくなるので、盤を右の列に出して、高さいっぱいに使う。
+   ゲームとチュートリアルの画面だけ（タイトルも .screen を使うが、並びは title.css が持つ）。 */
 @media (orientation: landscape) and (max-height: 480px) and (min-width: 600px) {
-  .screen {
+  .screen:not(.title) {
     max-width: 880px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
