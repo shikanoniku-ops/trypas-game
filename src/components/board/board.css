@@ -349,7 +349,7 @@
   position: absolute;
   inset: -9%;
   border-radius: 50%;
-  border: 0.36em dashed var(--warn);
+  border: max(1.5px, 0.36em) dashed var(--warn);
   filter: drop-shadow(0 0 0.3em rgb(var(--shadow-rgb) / 0.95));
   animation: board-take-spin 9s linear infinite;
 }
