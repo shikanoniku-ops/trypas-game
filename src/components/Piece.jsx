@@ -1,55 +1,26 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { PIECE_COLORS, PIECE_NUMBERS } from '../constants/colors';
+import { PIECE_NUMBERS } from '../constants/colors';
+import '../styles/piece.css';
 
-const Piece = ({ color, isSelected, onClick, isHighlighted = false }) => {
+const TONE = { RED: 'red', YELLOW: 'yellow', GREEN: 'green', BLUE: 'blue', WHITE: 'white' };
+
+/**
+ * コマ（ガラスの玉）。置かれた箱いっぱいに描く（大きさは親が決める）。
+ * 数字は点数と同じ（PIECE_NUMBERS）。盤の上でも、凡例やルールの説明でも同じ見た目で使う。
+ *   bare … 数字を出さない（凡例の小さな玉など、数字が読めない大きさのとき）
+ */
+const Piece = ({ color, bare = false, className = '' }) => {
+    const tone = TONE[color];
+    if (!tone) return null;
     return (
-        <motion.div
-            layout
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{
-                scale: isSelected ? 1.2 : 1,
-                opacity: 1,
-                y: isSelected ? -10 : 0,
-                boxShadow: isSelected
-                    ? `0 10px 20px ${PIECE_COLORS[color]}80`
-                    : `0 4px 6px rgba(0,0,0,0.3)`
-            }}
-            exit={{ scale: 0, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 20 }}
-            className="w-full h-full rounded-full cursor-pointer relative"
-            style={{
-                backgroundColor: PIECE_COLORS[color],
-                border: '2px solid rgba(255,255,255,0.2)',
-            }}
-            onClick={onClick}
-        >
-            {/* Inner highlight for 3D effect */}
-            <div className="absolute top-1 left-1 w-1/3 h-1/3 rounded-full bg-white opacity-30 blur-[1px]" />
-
-            {/* コマの数字（コマの大きさに合わせて伸び縮みする） */}
-            <svg
-                className="absolute inset-0 w-full h-full pointer-events-none select-none"
-                viewBox="0 0 100 100"
-                aria-hidden="true"
-            >
-                <text
-                    x="50"
-                    y="50"
-                    dy="0.35em"
-                    textAnchor="middle"
-                    fontSize="58"
-                    fontWeight="900"
-                    fill="#111827"
-                    stroke="rgba(255,255,255,0.55)"
-                    strokeWidth="3"
-                    paintOrder="stroke"
-                    style={{ fontFamily: 'inherit' }}
-                >
-                    {PIECE_NUMBERS[color]}
-                </text>
-            </svg>
-        </motion.div>
+        <span className={`tp-piece tp-piece--${tone} ${className}`.trim()}>
+            {!bare && (
+                <svg className="tp-piece__num" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                    <text x="50" y="51" dy="0.36em" textAnchor="middle">
+                        {PIECE_NUMBERS[color]}
+                    </text>
+                </svg>
+            )}
+        </span>
     );
 };
 

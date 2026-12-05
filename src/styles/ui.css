@@ -1,0 +1,311 @@
+/* ============================================================
+   共通の部品（枠・ボタン・札・ラベル・数字・モーダル）
+   色は tokens.css の変数だけを使う。画面ごとの CSS はここを組み合わせる。
+   ============================================================ */
+
+/* ---- 角を斜めに落とした枠 ----
+   盤の三角に合わせて、左上と右下の角を落とす。
+   --c ＝落とす幅／--edge ＝ふちの色／--fill ＝面（色でもグラデーションでもよい） */
+.tp-cut {
+  --c: var(--cut);
+  --k: calc(var(--c) * 0.7071);
+  --edge: rgb(var(--line-rgb) / 0.95);
+  --fill: linear-gradient(180deg, rgb(23 27 39 / 0.9) 0%, rgb(10 12 19 / 0.9) 100%);
+
+  position: relative;
+  border: 1px solid var(--edge);
+  background:
+    linear-gradient(135deg, transparent var(--k), var(--edge) var(--k), var(--edge) calc(var(--k) + 1px), transparent calc(var(--k) + 1px)) top left / 51% 51% no-repeat border-box,
+    linear-gradient(315deg, transparent var(--k), var(--edge) var(--k), var(--edge) calc(var(--k) + 1px), transparent calc(var(--k) + 1px)) bottom right / 51% 51% no-repeat border-box,
+    var(--fill);
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+}
+
+/* 面をすりガラスにする（奥の空間がぼんやり透ける） */
+.tp-glass {
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+
+/* ---- ラベル（英大文字の小さな見出し） ---- */
+.tp-label {
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+/* ---- 数字 ---- */
+.tp-num {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 1文字ずつ同じ幅で並べる数字（タイマーなど。数字が変わっても横に揺れない） */
+.tp-digits {
+  display: inline-flex;
+  font-family: var(--font-display);
+  line-height: 1;
+}
+
+.tp-digits__d {
+  display: inline-block;
+  width: 0.64em;
+  text-align: center;
+}
+
+.tp-digits__sep {
+  display: inline-block;
+  width: 0.36em;
+  text-align: center;
+  opacity: 0.6;
+}
+
+/* ---- ボタン ---- */
+.tp-btn {
+  --c: var(--cut-sm);
+  --edge: rgb(var(--line-rgb) / 0.95);
+  --fill: linear-gradient(180deg, rgb(28 33 47 / 0.92) 0%, rgb(15 18 27 / 0.92) 100%);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  min-height: 44px;
+  padding: 0 16px;
+  font-family: var(--font-display);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: var(--track-wide);
+  line-height: 1.2;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s ease, filter 0.15s ease, transform 0.08s ease;
+}
+
+/* 日本語のラベルは字間を詰め、少し大きく */
+.tp-btn--jp {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.tp-btn--block {
+  display: flex;
+  width: 100%;
+}
+
+.tp-btn--lg {
+  min-height: 52px;
+  font-size: var(--fs-body);
+}
+
+.tp-btn--sm {
+  min-height: 36px;
+  padding: 0 12px;
+}
+
+@media (hover: hover) {
+  .tp-btn:hover:not(:disabled) {
+    filter: brightness(1.25);
+  }
+}
+
+.tp-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.92);
+}
+
+.tp-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+/* 主なボタン（アクセントの線） */
+.tp-btn--primary {
+  --edge: rgb(var(--ice-rgb) / 0.7);
+  --fill: linear-gradient(180deg, rgb(var(--ice-rgb) / 0.16) 0%, rgb(var(--ice-rgb) / 0.06) 100%), rgb(12 15 23 / 0.92);
+  color: var(--ice);
+}
+
+/* その画面でいちばん押してほしい1つだけ（塗り） */
+.tp-btn--solid {
+  --edge: var(--ice);
+  --fill: linear-gradient(180deg, #b7f1f8 0%, var(--ice) 55%, #63c6d4 100%);
+  color: #04222a;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.3);
+}
+
+/* やり直しの効かない操作（リセット・終了） */
+.tp-btn--danger {
+  --edge: rgb(var(--danger-rgb) / 0.55);
+  --fill: linear-gradient(180deg, rgb(var(--danger-rgb) / 0.13) 0%, rgb(var(--danger-rgb) / 0.05) 100%), rgb(12 15 23 / 0.92);
+  color: var(--danger);
+}
+
+/* 控えめなボタン（枠なし） */
+.tp-btn--quiet {
+  --edge: transparent;
+  --fill: transparent;
+  color: var(--muted);
+}
+
+/* アイコンだけのボタン */
+.tp-btn--icon {
+  padding: 0;
+  min-width: 44px;
+}
+
+/* ---- 札（いまの状態を示す小さな表示） ---- */
+.tp-pill {
+  --c: 5px;
+  --edge: rgb(var(--turn-rgb) / 0.5);
+  --fill: linear-gradient(180deg, rgb(var(--turn-rgb) / 0.14), rgb(var(--turn-rgb) / 0.05)), rgb(9 11 18 / 0.85);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 22px;
+  padding: 0 10px 0 8px;
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--turn);
+  transition: color 0.3s ease;
+}
+
+.tp-pill__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--turn);
+  box-shadow: 0 0 8px var(--turn);
+  animation: tp-pill-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes tp-pill-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* ---- ロゴ ---- */
+.tp-logo {
+  display: block;
+  height: auto;
+  filter: drop-shadow(0 0 14px rgb(var(--ice-rgb) / 0.22));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* ---- モーダル ---- */
+.tp-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: max(var(--gutter), var(--safe-top)) var(--gutter) max(var(--gutter), var(--safe-bottom));
+  background: rgb(var(--ink-rgb) / 0.8);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* 影は斜めの切り口で切れてしまうので、外の箱に落とす */
+.tp-modal__shadow {
+  width: min(100%, var(--modal-width, 440px));
+  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  filter: drop-shadow(0 30px 44px rgb(0 0 0 / 0.75));
+}
+
+.tp-modal__dialog {
+  --c: 18px;
+  --edge: rgb(var(--line-rgb));
+  --fill: linear-gradient(180deg, #171b28 0%, #0c0e16 100%);
+
+  width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+}
+
+.tp-modal__dialog:focus {
+  outline: none;
+}
+
+.tp-modal__head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 12px 24px;
+  border-bottom: 1px solid rgb(var(--line-rgb) / 0.7);
+}
+
+.tp-modal__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  letter-spacing: var(--track-mid);
+  text-wrap: balance;
+}
+
+.tp-modal__close {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .tp-modal__close:hover {
+    color: var(--text);
+    background: rgb(var(--text-rgb) / 0.06);
+  }
+}
+
+.tp-modal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 18px 20px;
+}
+
+.tp-modal__foot {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 20px 22px;
+  border-top: 1px solid rgb(var(--line-rgb) / 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-pill__dot {
+    animation: none;
+  }
+}

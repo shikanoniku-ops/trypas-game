@@ -1,0 +1,271 @@
+/* ============================================================
+   結果の画面（終局のモーダル）
+   並び：小さなラベル「GAME OVER」→ 結果の主役（ソロ＝スコア／対戦＝勝者）→ 補いの数字 → ボタン（縦に1列）
+   窓の枠・暗幕・出入りの動きは ui.css の .tp-modal（Modal 部品）が受け持つ。ここでは中身だけを決める。
+
+   いちばん狭い 375×560（窓に使える高さは 530px）で、中をスクロールせずに全部のボタンが見えるように、
+   行の高さを決めてある（ボタンが全部出たとき、ソロ：約 452px／対戦：約 480px）。
+   収まらない画面（横向きのスマホなど）では、ラベルの行を残して、中だけがスクロールする。
+
+   光は1つだけ：ソロはスコアの数字、対戦は優勝の印（どちらも結果の色＝金）。
+   CSS のアニメーションは使っていない（主役が出てくる動きは framer-motion で、全体の設定に従う）。
+   ui.css の決まりを上書きする所は、クラスを2つ重ねて書く（読み込みの順番に頼らない）。
+   ============================================================ */
+
+/* ---- 上の行：罫を引かず、小さなラベルを真ん中に置く（左右に細い線） ---- */
+.over-dialog .tp-modal__head {
+  padding: 20px 24px 0;
+  border-bottom: 0;
+}
+
+.over-dialog .tp-modal__title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.over-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+}
+
+.over-title::before,
+.over-title::after {
+  content: '';
+  flex: 1 1 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--line-rgb)));
+}
+
+.over-title::after {
+  background: linear-gradient(270deg, transparent, rgb(var(--line-rgb)));
+}
+
+/* ---- 中身（結果 → ボタン） ---- */
+.over-dialog .over-body {
+  padding: 16px 20px 12px;
+}
+
+.over-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  text-align: center;
+}
+
+/* ---- ソロ：スコアを大きく細い数字で。その下に時間 ---- */
+.over-solo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.over-solo .over-solo__label {
+  color: var(--warn);
+}
+
+.over-solo__value {
+  font-family: var(--font-display);
+  font-size: 4rem;
+  font-weight: 300;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-shadow: 0 0 24px rgb(var(--warn-rgb) / 0.4);
+}
+
+.over-solo .over-time {
+  margin-top: 6px;
+}
+
+/* ---- 時間（ラベルと、1文字ずつ同じ幅で並ぶ数字） ---- */
+.over-time {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+}
+
+.over-time__value {
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+/* ---- 対戦：勝者を主役に。2人のスコアは左右に並べ、合計の時間は小さく ---- */
+.over-vs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.over-winner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 優勝の印（この画面でただ1つの光） */
+.over-winner__mark {
+  color: var(--warn);
+  filter: drop-shadow(0 0 9px rgb(var(--warn-rgb) / 0.5));
+}
+
+/* 「勝者: 」は控えめに、名前は大きく。1行のまま並べる（間の空白を残す）。
+   行の高さは大きいほうの文字（名前）の書体で決める */
+.over-winner__line {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.over-winner__lead {
+  margin-right: 0.4em;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* 勝者の名前は、その人の色（先手＝ice／後手＝ember） */
+.over-winner__name {
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.over-winner__name--ice {
+  color: var(--ice);
+}
+
+.over-winner__name--ember {
+  color: var(--ember);
+}
+
+.over-scores {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* スコア1人分。ふちの細い線の色で見分ける（先手＝ice／後手＝ember）。
+   負けた側は線も数字も沈めておき、勝った側だけ明るくする */
+.over-side--ice {
+  --tone: var(--ice);
+  --tone-rgb: var(--ice-rgb);
+}
+
+.over-side--ember {
+  --tone: var(--ember);
+  --tone-rgb: var(--ember-rgb);
+}
+
+.over-side.tp-cut {
+  --c: 8px;
+  --edge: rgb(var(--tone-rgb) / 0.34);
+  --fill: rgb(var(--ink-rgb) / 0.42);
+}
+
+.over-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 8px 11px;
+  color: rgb(var(--muted-rgb) / 0.72);
+}
+
+.over-side.is-winner {
+  --edge: rgb(var(--tone-rgb) / 0.72);
+  --fill: linear-gradient(180deg, rgb(var(--tone-rgb) / 0.14) 0%, rgb(var(--tone-rgb) / 0.04) 100%), rgb(var(--ink-rgb) / 0.42);
+  color: var(--text);
+}
+
+.over-side .over-side__label {
+  position: relative;
+  color: rgb(var(--tone-rgb) / 0.7);
+}
+
+.over-side.is-winner .over-side__label {
+  color: var(--tone);
+}
+
+/* 勝者の印（冠）。名前は真ん中に置いたまま、その右に添える */
+.over-side__crown {
+  position: absolute;
+  left: calc(100% + 2px);
+  top: 50%;
+  margin-top: -7px;
+  color: var(--warn);
+}
+
+.over-side__value {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 300;
+  line-height: 0.95;
+}
+
+.over-vs .over-time__value {
+  font-size: 1rem;
+}
+
+/* ---- ボタン（縦に1列。44px の高さは Button 部品が持つ） ---- */
+.over-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* キーボードで選んだボタンの枠。角を落とした形（.tp-cut）は、外側に出る枠が切り取られて見えないので、
+   内側に出す（はじめの音の設定・フィードバックの窓〈dialogs.css〉と同じ値）。
+   色は文字の色に合わせる（塗りのボタンでは濃い色、ほかは明るい色になる） */
+.over-dialog .tp-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
+}
+
+/* 「タイトルへ戻る」の前の区切り */
+.over-actions__rule {
+  height: 1px;
+  margin: 6px 0 -4px;
+  background: linear-gradient(90deg, transparent, rgb(var(--line-rgb)) 22%, rgb(var(--line-rgb)) 78%, transparent);
+}
+
+/* ---- 背の高い画面では、ゆったり置く ---- */
+@media (min-height: 700px) {
+  .over-dialog .tp-modal__head {
+    padding-top: 26px;
+  }
+
+  .over-dialog .over-body {
+    padding: 22px 22px 16px;
+  }
+
+  .over-panel {
+    gap: 24px;
+  }
+
+  .over-solo__value {
+    font-size: 4.5rem;
+  }
+
+  .over-vs {
+    gap: 18px;
+  }
+
+  .over-winner__line {
+    font-size: 2.5rem;
+  }
+
+  .over-actions {
+    gap: 10px;
+  }
+}

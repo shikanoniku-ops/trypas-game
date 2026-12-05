@@ -1,0 +1,58 @@
+/* コマ（ガラスの玉）。大きさは親の箱に合わせる。色は tokens.css のコマの5色。 */
+
+.tp-piece {
+  --p-hi: var(--piece-white-hi);
+  --p: var(--piece-white);
+  --p-lo: var(--piece-white-lo);
+  --p-deep: var(--piece-white-deep);
+
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  /* 上から：つや／下からの照り返し／玉の陰影 */
+  background:
+    radial-gradient(ellipse 30% 19% at 35% 23%, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0.35) 45%, rgb(255 255 255 / 0) 100%),
+    radial-gradient(circle at 54% 112%, color-mix(in srgb, var(--p-hi) 70%, transparent) 0%, transparent 44%),
+    radial-gradient(circle at 37% 29%, var(--p-hi) 0%, var(--p) 40%, var(--p-lo) 76%, var(--p-deep) 100%);
+}
+
+/* ふちの細い光（左上から光が当たっている） */
+.tp-piece::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, transparent 64%, rgb(255 255 255 / 0.28) 68.5%, transparent 71%);
+  -webkit-mask-image: linear-gradient(135deg, #000 0%, #000 30%, transparent 55%);
+  mask-image: linear-gradient(135deg, #000 0%, #000 30%, transparent 55%);
+  pointer-events: none;
+}
+
+.tp-piece--red    { --p-hi: var(--piece-red-hi);    --p: var(--piece-red);    --p-lo: var(--piece-red-lo);    --p-deep: var(--piece-red-deep); }
+.tp-piece--yellow { --p-hi: var(--piece-yellow-hi); --p: var(--piece-yellow); --p-lo: var(--piece-yellow-lo); --p-deep: var(--piece-yellow-deep); }
+.tp-piece--green  { --p-hi: var(--piece-green-hi);  --p: var(--piece-green);  --p-lo: var(--piece-green-lo);  --p-deep: var(--piece-green-deep); }
+.tp-piece--blue   { --p-hi: var(--piece-blue-hi);   --p: var(--piece-blue);   --p-lo: var(--piece-blue-lo);   --p-deep: var(--piece-blue-deep); }
+.tp-piece--white  { --p-hi: var(--piece-white-hi);  --p: var(--piece-white);  --p-lo: var(--piece-white-lo);  --p-deep: var(--piece-white-deep); }
+
+/* 数字（コマの大きさに合わせて伸び縮みする） */
+.tp-piece__num {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.tp-piece__num text {
+  font-family: var(--font-display);
+  font-size: 52px;
+  font-weight: 700;
+  fill: var(--piece-ink);
+  stroke: rgb(255 255 255 / 0.42);
+  stroke-width: 2.6px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}

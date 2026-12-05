@@ -3,75 +3,62 @@
 @tailwind utilities;
 
 /* ========================================
-   Mobile-First Responsive Design
+   画面の土台
+   色と文字の決まりは src/styles/tokens.css（main.jsx で先に読み込む）
    ======================================== */
 
-/* 1. Dynamic Viewport Height Variables */
+/* 1. 画面の高さ（スマホのアドレスバーで高さが変わっても収める） */
 :root {
-  /* 動的ビューポート高さ（モバイルブラウザのアドレスバー対応） */
   --vh: 1vh;
   --app-height: 100vh;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
 }
 
-/* 2. HTML/Body - Complete Viewport Control */
+/* 2. HTML/Body：画面いっぱいに固定し、ページ全体はスクロールさせない */
 html {
-  /* ビューポート高さを完全に支配 */
   height: 100%;
   min-height: 100%;
-
-  /* 最新ブラウザ向け動的ビューポート高さ */
   height: 100dvh;
   min-height: 100dvh;
-
-  /* iOS Safari向けフォールバック */
   min-height: -webkit-fill-available;
 
-  /* スクロール完全禁止 */
   overflow: hidden;
   overscroll-behavior: none;
   -webkit-overflow-scrolling: touch;
 
-  /* モバイル最適化 */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+
+  background: var(--ink);
 }
 
 body {
-  @apply bg-gray-900 text-white;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', sans-serif;
+  color: var(--text);
+  background: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'palt' 1;
 
-  /* bodyも完全な高さ */
   height: 100%;
   min-height: 100%;
   height: 100dvh;
   min-height: 100dvh;
   min-height: -webkit-fill-available;
 
-  /* スクロール禁止 */
   overflow: hidden;
   overscroll-behavior: none;
   position: fixed;
   width: 100%;
 
-  /* Safe Area対応（ノッチ付きデバイス） - 一時無効化 */
-  /* padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); */
-
-  /* タッチ最適化 */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-
-  /* ピンチズーム完全禁止 */
-  user-zoom: fixed;
 }
 
-/* 3. React Root - Flexbox Container */
+/* 3. React の根 */
 #root {
   height: 100%;
   min-height: 100%;
@@ -82,48 +69,48 @@ body {
   position: relative;
 }
 
-/* 4. App Container - Main Wrapper */
+/* 4. アプリ全体の箱 */
 .app-container {
-  /* 完全な高さと幅 */
   height: 100%;
   min-height: 100%;
   width: 100%;
-
-  /* スクロール禁止 */
   overflow: hidden;
   position: relative;
-
-  /* Flexbox */
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  /* 中央配置を解除 */
 }
 
-/* ========================================
-   JavaScript Height Calculation Support
-   ======================================== */
-
-/* JavaScriptから--vh変数を設定可能にする */
+/* JavaScript から --vh を入れたときに使う高さ */
 .use-custom-vh {
   height: calc(var(--vh, 1vh) * 100);
   min-height: calc(var(--vh, 1vh) * 100);
 }
 
 /* ========================================
-   Utility Classes
+   共通の小さな決まり
    ======================================== */
 
-/* スクロール可能なモーダル内コンテンツ用 */
+/* モーダルの中など、縦にスクロールさせる箱 */
 .scrollable-content {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--muted-rgb) / 0.4) transparent;
 }
 
-/* タッチ操作最適化 */
+.scrollable-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollable-content::-webkit-scrollbar-thumb {
+  background: rgb(var(--muted-rgb) / 0.35);
+  border-radius: 3px;
+}
+
 .touch-optimized {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -131,53 +118,17 @@ body {
   -webkit-user-select: none;
 }
 
-/* ========================================
-   Browser-Specific Fixes
-   ======================================== */
-
-/* iOS Safari 専用設定 - 古い回避策が現在のレイアウトと競合するため一時無効化 */
-/* 
-@supports (-webkit-touch-callout: none) {
-
-  html,
-  body,
-  #root,
-  .app-container {
-    height: -webkit-fill-available;
-    min-height: -webkit-fill-available;
-  }
-
-  body {
-    position: fixed;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
-  }
-}
-*/
-
-/* Android Chrome 専用 */
-@media screen and (max-width: 768px) {
-
-  /* モバイル端末でのビューポート安定化 */
-  html {
-    -webkit-text-size-adjust: 100%;
-    -ms-text-size-adjust: 100%;
-  }
+::selection {
+  background: rgb(var(--ice-rgb) / 0.3);
+  color: var(--text);
 }
 
-/* ========================================
-   Accessibility
-   ======================================== */
-
-/* フォーカス表示の改善 */
+/* キーボードで選んだときの枠 */
 *:focus-visible {
-  outline: 2px solid rgba(59, 130, 246, 0.5);
+  outline: 2px solid var(--ice);
   outline-offset: 2px;
 }
 
-/* ボタンのアクティブステート */
-button:active {
-  transform: scale(0.98);
+button {
+  font: inherit;
 }

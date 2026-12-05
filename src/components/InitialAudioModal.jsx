@@ -1,113 +1,122 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import Modal from './ui/Modal';
+import Button from './ui/Button';
+import Icon from './ui/Icon';
+import '../styles/dialogs.css';
 
+// 音の設定を覚えておく場所（localStorage のキー）。中身の形は { skipPrompt, soundEnabled }
+const STORAGE_KEY = 'trypas_audio_settings';
+
+/**
+ * 保存してある設定を読む。
+ * 「次回から表示しない」が保存済みなら、skip: true と、そのとき選んだ ON/OFF（保存してあった値のまま）を返す。
+ */
+const readSavedSettings = () => {
+    const savedSettings = localStorage.getItem(STORAGE_KEY);
+
+    if (savedSettings) {
+        const { skipPrompt, soundEnabled } = JSON.parse(savedSettings);
+        if (skipPrompt) {
+            return { skip: true, soundEnabled };
+        }
+    }
+
+    return { skip: false, soundEnabled: undefined };
+};
+
+/**
+ * はじめの音の設定。アプリを開いたときに、音楽を ON にするか OFF にするかを聞く。
+ *   onComplete(soundEnabled) … 選び終えたとき（または、保存済みの設定があったとき）に呼ぶ
+ *   onEnableAudio()          … ON を選んだときに、クリックの処理の中でそのまま呼ぶ（音の解除）
+ * どちらかを選ぶまで閉じない（✕ は出さない。外側を押しても、Esc キーでも閉じない）。
+ */
 const InitialAudioModal = ({ onComplete, onEnableAudio }) => {
-    const [isVisible, setIsVisible] = useState(false);
+    // 保存してある設定は、最初に1回だけ読む。窓を出すかどうかは、ここで決まる
+    const [saved] = useState(readSavedSettings);
+    const [isVisible, setIsVisible] = useState(!saved.skip);
     const [dontShowAgain, setDontShowAgain] = useState(false);
 
     const hasCheckedSettings = useRef(false);
 
     useEffect(() => {
         if (hasCheckedSettings.current) return;
-
-        // Check localStorage specific key 'trypas_audio_settings'
-        const savedSettings = localStorage.getItem('trypas_audio_settings');
-
-        if (savedSettings) {
-            const { skipPrompt, soundEnabled } = JSON.parse(savedSettings);
-            if (skipPrompt) {
-                hasCheckedSettings.current = true;
-                // IMPORTANT: Do NOT call onEnableAudio() here!
-                // Chrome's autoplay policy blocks audio playback outside of user gestures.
-                // Instead, just set the preference. Audio will be triggered on next user click.
-                onComplete(soundEnabled);
-                return;
-            }
-        }
-
-        // If no settings or skipPrompt is false, show the modal
-        setIsVisible(true);
         hasCheckedSettings.current = true;
-    }, [onComplete]);
+
+        // 「次回から表示しない」が保存済みのときは、窓を出さずに、保存してある ON/OFF だけを伝える。
+        // 大事：ここでは onEnableAudio() を呼ばない。
+        // ブラウザは、利用者の操作の外では音を鳴らせない。音は、このあとの最初の操作で鳴り始める。
+        if (saved.skip) {
+            onComplete(saved.soundEnabled);
+        }
+    }, [onComplete, saved]);
 
     const handleSelection = (soundEnabled) => {
         if (dontShowAgain) {
-            localStorage.setItem('trypas_audio_settings', JSON.stringify({
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
                 skipPrompt: true,
-                soundEnabled: soundEnabled
+                soundEnabled: soundEnabled,
             }));
         }
 
-        // CRITICAL: Trigger audio unlock immediately within the click event synchronously
-        // Mobile browsers require audio.play() to be called directly in user gesture handler
+        // 大事：音の解除は、クリックの処理の中で、待たずにそのまま呼ぶ。
+        // スマートフォンのブラウザは、利用者の操作の中でしか音を鳴らし始められない
+        // （await・setTimeout・then のあとに回すと鳴らない）。
         if (soundEnabled && onEnableAudio) {
             onEnableAudio();
         }
 
-        // Call onComplete immediately to maintain user interaction context
+        // 選んだ結果も、同じクリックの処理の中で、すぐに伝える
         onComplete(soundEnabled);
 
-        // Then hide modal (visual only)
+        // そのあとで窓を閉じる（見た目だけ）
         setIsVisible(false);
     };
 
     return (
-        <AnimatePresence>
-            {isVisible && (
-                <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-                    <motion.div
-                        initial={{ scale: 0.9, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.9, opacity: 0 }}
-                        className="w-full max-w-sm bg-gray-900 border border-gray-700 rounded-3xl p-8 shadow-2xl relative overflow-hidden text-center"
-                    >
-                        {/* Background Decoration */}
-                        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500" />
+        <Modal
+            open={isVisible}
+            closeOnBackdrop={false}
+            showClose={false}
+            width="380px"
+            className="audio-dialog"
+            bodyClassName="audio-body"
+            title={
+                <>
+                    <span className="tp-label audio-eyebrow" aria-hidden="true">
+                        SOUND
+                    </span>
+                    サウンド設定
+                </>
+            }
+            footer={
+                <>
+                    <Button variant="solid" size="lg" icon="volumeOn" block onClick={() => handleSelection(true)}>
+                        音楽をONにして始める
+                    </Button>
+                    <Button icon="volumeOff" block onClick={() => handleSelection(false)}>
+                        音楽をOFFにして始める
+                    </Button>
 
-                        <h2 className="text-2xl font-bold mb-6 text-white">
-                            サウンド設定
-                        </h2>
-
-                        <p className="text-gray-300 mb-8 text-sm leading-relaxed">
-                            ゲームのBGMと効果音をオンにしますか？<br />
-                            <span className="text-xs text-gray-500 mt-2 block">※後から設定画面で変更可能です</span>
-                        </p>
-
-                        <div className="flex flex-col gap-3 mb-6">
-                            <button
-                                onClick={() => handleSelection(true)}
-                                className="w-full py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-bold rounded-xl shadow-lg hover:shadow-blue-500/20 hover:scale-[1.02] transition-all flex items-center justify-center gap-2 group"
-                            >
-                                <span className="text-xl group-hover:scale-125 transition-transform">🔊</span>
-                                音楽をONにして始める
-                            </button>
-
-                            <button
-                                onClick={() => handleSelection(false)}
-                                className="w-full py-4 bg-gray-800 text-gray-400 font-bold rounded-xl border border-gray-700 hover:bg-gray-700 hover:text-white transition-all flex items-center justify-center gap-2"
-                            >
-                                <span className="text-xl">🔇</span>
-                                音楽をOFFにして始める
-                            </button>
-                        </div>
-
-                        {/* Don't show again checkbox */}
-                        <div className="flex items-center justify-center gap-2">
-                            <input
-                                type="checkbox"
-                                id="dontShowAgain"
-                                checked={dontShowAgain}
-                                onChange={(e) => setDontShowAgain(e.target.checked)}
-                                className="w-4 h-4 rounded border-gray-600 bg-gray-800 text-blue-500 focus:ring-blue-500/50"
-                            />
-                            <label htmlFor="dontShowAgain" className="text-xs text-gray-400 cursor-pointer select-none">
-                                次回から表示しない
-                            </label>
-                        </div>
-                    </motion.div>
-                </div>
-            )}
-        </AnimatePresence>
+                    {/* 次回から表示しない（本物のチェックボックス。見た目は dialogs.css で整える） */}
+                    <label className="audio-check" htmlFor="dontShowAgain">
+                        <input
+                            type="checkbox"
+                            id="dontShowAgain"
+                            className="audio-check__input"
+                            checked={dontShowAgain}
+                            onChange={(e) => setDontShowAgain(e.target.checked)}
+                        />
+                        <span className="audio-check__box" aria-hidden="true">
+                            <Icon name="check" size={14} strokeWidth={2.4} />
+                        </span>
+                        <span className="audio-check__text">次回から表示しない</span>
+                    </label>
+                </>
+            }
+        >
+            <p className="audio-lead">ゲームのBGMと効果音をオンにしますか？</p>
+            <p className="audio-note">※後から設定画面で変更可能です</p>
+        </Modal>
     );
 };
 

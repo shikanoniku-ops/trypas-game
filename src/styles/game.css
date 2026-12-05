@@ -1,0 +1,632 @@
+/* ============================================================
+   ゲーム画面とチュートリアル画面
+   並び：上の表示（ロゴ・状態）→ 盤まわり（知らせの1行・スコア・盤・床の映り込み）→ 下（時間と配点の帯・操作）
+   いちばん狭い 375×560 で全部が収まるように、高さの決まった行と、残りを使う盤に分ける。
+   背の高い画面で余る分は、盤の上に少し、盤の下（床にコマの灯りが映る）に多めに回す。
+   ============================================================ */
+
+.screen {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.5vh, 16px);
+  padding:
+    max(clamp(8px, 1.6vh, 18px), var(--safe-top))
+    max(var(--gutter), var(--safe-right))
+    max(clamp(8px, 1.6vh, 18px), var(--safe-bottom))
+    max(var(--gutter), var(--safe-left));
+}
+
+/* ---- 上の表示：ロゴ（左）と、いまの状態の札（右） ---- */
+.hud {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+/* ---- 盤まわりのまとまり ---- */
+.table {
+  --table-gap: clamp(4px, 1.1vh, 12px);
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--table-gap);
+}
+
+/* 余った高さの、上の取り分（下の取り分は .floor） */
+.table::before {
+  content: '';
+  flex: 24 1 0;
+  min-height: 0;
+  margin-bottom: calc(-1 * var(--table-gap));
+}
+
+/* ---- スコア（盤のすぐ上に、大きく細い数字で。取ったコマは盤の空いた角へ並ぶ） ---- */
+.scores {
+  position: relative;
+  z-index: 3;
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.score {
+  --tone: var(--ice);
+  --tone-rgb: var(--ice-rgb);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  color: rgb(var(--muted-rgb) / 0.75);
+  transition: color 0.35s ease;
+}
+
+.score--ember {
+  --tone: var(--ember);
+  --tone-rgb: var(--ember-rgb);
+}
+
+.score--right {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.score__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+}
+
+/* 手番のしるし（小さな三角）。手番の側だけ点く */
+.score__mark {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 4px 0 4px 6px;
+  border-color: transparent transparent transparent var(--tone);
+  filter: drop-shadow(0 0 4px var(--tone));
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.3s ease, transform 0.3s var(--ease-out);
+}
+
+.score--right .score__mark {
+  order: 2;
+  border-width: 4px 6px 4px 0;
+  border-color: transparent var(--tone) transparent transparent;
+  transform: translateX(4px);
+}
+
+.score__value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 7.4vh, 4.25rem);
+  font-weight: 300;
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+}
+
+.score__unit {
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+}
+
+.score.is-active {
+  color: var(--text);
+}
+
+.score.is-active .score__label {
+  color: var(--tone);
+}
+
+.score.is-active .score__mark {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.score.is-active .score__value {
+  text-shadow: 0 0 22px rgb(var(--tone-rgb) / 0.4);
+}
+
+/* 取ったコマ（小さな玉）。行の高さを取らずに、盤の空いた角へはみ出して並ぶ */
+.score__taken {
+  --bead: clamp(10px, 3vw, 13px);
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 1px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  width: max-content;
+  max-width: calc(9 * var(--bead) + 8 * 3px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.score--right .score__taken {
+  left: auto;
+  right: 1px;
+  flex-direction: row-reverse;
+}
+
+.score__bead {
+  display: block;
+  width: var(--bead);
+  height: var(--bead);
+  flex-shrink: 0;
+}
+
+/* ---- 知らせの1行（高さを固定して、出たり消えたりしても盤が動かないようにする） ---- */
+.msg {
+  flex-shrink: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.msg__in {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.msg__mark {
+  flex-shrink: 0;
+  width: 14px;
+  height: 2px;
+  background: var(--turn);
+  box-shadow: 0 0 8px var(--turn);
+}
+
+.msg__icon {
+  flex-shrink: 0;
+  color: var(--warn);
+  filter: drop-shadow(0 0 6px rgb(var(--warn-rgb) / 0.5));
+}
+
+.msg__in--setup {
+  color: var(--warn);
+}
+
+.msg__in--setup .msg__mark {
+  background: var(--warn);
+  box-shadow: 0 0 8px var(--warn);
+}
+
+/* ---- 盤の置き場（盤の縦横比のまま。高さが足りないときだけ縮む） ---- */
+.stage {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 auto;
+  width: 100%;
+  aspect-ratio: var(--board-aspect, 1.272);
+  min-height: 0;
+}
+
+/* 盤の左上と右上の空いている角（チュートリアルのスコアを重ねる） */
+.board-corner {
+  position: absolute;
+  top: 0.25rem;
+  z-index: 3;
+  pointer-events: none;
+  font-size: 1rem;
+}
+
+.board-corner--left {
+  left: 0.125rem;
+}
+
+.board-corner--right {
+  right: 0.125rem;
+}
+
+/* ---- 盤の下の床：コマの灯りが映り込む（コマを取ると、映り込みも1つ消える） ---- */
+.floor {
+  container-type: inline-size;
+  position: relative;
+  z-index: 0;
+  flex: 76 1 0;
+  min-height: 0;
+  margin-top: calc(-1 * var(--table-gap) - 20px);
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.7) 40%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.7) 40%, transparent 100%);
+}
+
+/* 盤の前の灯り（手番の色）の映り込み */
+.floor::before {
+  content: '';
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 14px;
+  height: 64px;
+  background: radial-gradient(ellipse 50% 100% at 50% 0%, rgb(var(--turn-rgb) / 0.2) 0%, transparent 100%);
+  transition: background 0.6s ease;
+}
+
+.floor__light {
+  --c: var(--piece-white);
+  position: absolute;
+  width: 13cqw;
+  height: 30cqw;
+  border-radius: 50%;
+  background: radial-gradient(ellipse closest-side, var(--c) 0%, color-mix(in srgb, var(--c) 38%, transparent) 46%, transparent 100%);
+  transform: translate(-50%, -16%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+
+.floor__light[data-color] { opacity: var(--a, 0.4); }
+.floor__light[data-color='RED'] { --c: var(--piece-red); }
+.floor__light[data-color='YELLOW'] { --c: var(--piece-yellow); }
+.floor__light[data-color='GREEN'] { --c: var(--piece-green); }
+.floor__light[data-color='BLUE'] { --c: var(--piece-blue); }
+.floor__light[data-color='WHITE'] { --c: var(--piece-white); }
+
+/* ---- 時間と配点の帯（操作のすぐ上） ---- */
+.strip {
+  --c: 7px;
+  --fill: linear-gradient(180deg, rgb(20 24 35 / 0.82) 0%, rgb(9 11 18 / 0.82) 100%);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+  padding: 5px 12px;
+}
+
+.strip__time {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.strip--center {
+  justify-content: center;
+}
+
+/* ---- 凡例（コマの色と点数） ---- */
+.legend {
+  display: flex;
+  align-items: center;
+  gap: clamp(7px, 2.6vw, 14px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend__item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  color: rgb(var(--text-rgb) / 0.86);
+  white-space: nowrap;
+}
+
+.legend__dot {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.legend__unit {
+  margin-left: 1px;
+  font-family: var(--font-body);
+  font-size: 0.625rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ---- タイマー ---- */
+.timer {
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: 0.02em;
+}
+
+/* ---- 「TRYPAS!」（赤を取って、もう1回） ---- */
+.trypas {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.trypas__band {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 50%;
+  height: 26%;
+  transform: translateY(-50%);
+  background: linear-gradient(90deg, transparent 0%, rgb(var(--ink-rgb) / 0.78) 22%, rgb(var(--ink-rgb) / 0.78) 78%, transparent 100%);
+}
+
+.trypas__line {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--turn) 20%, var(--turn) 80%, transparent);
+  box-shadow: 0 0 10px var(--turn);
+}
+
+.trypas__line--top { top: 0; }
+.trypas__line--bottom { bottom: 0; }
+
+.trypas__text {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: 13.5em;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: #fff;
+  text-shadow:
+    0 0 0.18em rgb(var(--turn-rgb) / 0.95),
+    0 0 0.6em rgb(var(--turn-rgb) / 0.55);
+  white-space: nowrap;
+}
+
+/* ---- 盤の下 ---- */
+.console {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.2vh, 10px);
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 48px;
+  gap: 6px;
+}
+
+.controls .tp-btn {
+  padding: 0 6px;
+  gap: 0.5em;
+  color: rgb(var(--text-rgb) / 0.88);
+}
+
+.controls .controls__reset {
+  color: var(--danger);
+}
+
+/* リプレイの操作 */
+.replay {
+  --c: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, auto) repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 12px;
+}
+
+.replay__label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-right: 6px;
+  white-space: nowrap;
+}
+
+.replay__count {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+}
+
+.replay .tp-btn {
+  padding: 0 6px;
+}
+
+/* 終局のあと盤面を見ているとき：ヒントと「結果画面に戻る」 */
+.overview {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.overview__hint {
+  --c: 6px;
+  --edge: rgb(var(--warn-rgb) / 0.4);
+  --fill: linear-gradient(180deg, rgb(var(--warn-rgb) / 0.1), rgb(var(--warn-rgb) / 0.03)), rgb(10 12 19 / 0.9);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.overview__hint svg {
+  flex-shrink: 0;
+  color: var(--warn);
+}
+
+/* ---- チュートリアル ---- */
+.guide {
+  --c: 10px;
+  --edge: rgb(var(--line-rgb));
+  flex-shrink: 0;
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  color: var(--text);
+}
+
+button.guide {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.guide--act {
+  --edge: rgb(var(--ice-rgb) / 0.75);
+  animation: guide-breathe 1.6s ease-in-out infinite;
+}
+
+.guide--done {
+  --edge: rgb(var(--warn-rgb) / 0.8);
+}
+
+.guide__progress {
+  height: 2px;
+  background: rgb(var(--text-rgb) / 0.1);
+}
+
+.guide__bar {
+  height: 100%;
+  background: var(--ice);
+  box-shadow: 0 0 8px var(--ice);
+  transform-origin: 0 50%;
+  transition: transform 0.5s var(--ease-out);
+}
+
+.guide__in {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  padding: clamp(8px, 1.6vh, 12px) 14px clamp(8px, 1.6vh, 12px) 16px;
+}
+
+.guide__icon {
+  grid-row: 1 / span 2;
+  align-self: start;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgb(var(--ice-rgb) / 0.4);
+  color: var(--ice);
+  background: rgb(var(--ice-rgb) / 0.08);
+}
+
+.guide--done .guide__icon {
+  border-color: rgb(var(--warn-rgb) / 0.5);
+  color: var(--warn);
+  background: rgb(var(--warn-rgb) / 0.08);
+}
+
+.guide__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.guide__score {
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.guide__text {
+  margin: 0;
+  font-size: clamp(0.8125rem, 3.5vw, 0.9375rem);
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.guide__sub {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding-top: 7px;
+  border-top: 1px solid rgb(var(--line-rgb) / 0.7);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgb(var(--text-rgb) / 0.75);
+}
+
+.guide__sub svg {
+  flex-shrink: 0;
+  color: var(--ice);
+}
+
+.tutorial-actions {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+@keyframes guide-breathe {
+  0%, 100% { filter: drop-shadow(0 0 0 rgb(var(--ice-rgb) / 0)); }
+  50% { filter: drop-shadow(0 0 8px rgb(var(--ice-rgb) / 0.45)); }
+}
+
+/* ---- 背の高い画面では、ゆったり置く ---- */
+@media (min-height: 700px) {
+  .hud {
+    min-height: 40px;
+  }
+
+  .msg {
+    height: 28px;
+  }
+
+  .strip {
+    min-height: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide--act {
+    animation: none;
+  }
+}

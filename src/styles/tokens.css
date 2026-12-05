@@ -1,0 +1,105 @@
+/* ============================================================
+   TRYPAS のデザインの決まり（色・文字・奥行き）
+
+   考え方：暗い部屋に、盤だけが灯っている。コマは灯り。取るたびに1つ消える。
+           まわりの文字と枠は静かに。色を強く使うのはコマだけ。
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- 色（まわりは6色。コマの5色は下に別で持つ） ---- */
+  --ink: #05060b;      /* 部屋の闇（いちばん奥） */
+  --panel: #10131c;    /* 面（パネル・盤の上面） */
+  --line: #2b3144;     /* 罫・ふち */
+  --text: #e6e9f2;     /* 文字 */
+  --muted: #8a91a8;    /* 控えめな文字・ラベル */
+  --ice: #8fe4ef;      /* アクセント：先手（YOU・P1）と、押せるもの */
+  --ember: #ff9a7c;    /* 後手（CPU・P2）の灯り */
+
+  /* 透明度を付けて使うための分解（rgb の3つの数） */
+  --ink-rgb: 5 6 11;
+  --panel-rgb: 16 19 28;
+  --line-rgb: 43 49 68;
+  --text-rgb: 230 233 242;
+  --muted-rgb: 138 145 168;
+  --ice-rgb: 143 228 239;
+  --ember-rgb: 255 154 124;
+
+  /* 面の段（奥 → 手前） */
+  --surface-0: #0a0c13;
+  --surface-1: #10131c;
+  --surface-2: #171b27;
+  --surface-3: #1f2433;
+
+  /* 知らせの色（アクセントとは別） */
+  --warn: #f2c96b;
+  --warn-rgb: 242 201 107;
+  --danger: #ff7b7b;
+  --danger-rgb: 255 123 123;
+
+  /* いまの手番の灯り（画面の側で --ice か --ember に切り替える） */
+  --turn: var(--ice);
+  --turn-rgb: var(--ice-rgb);
+
+  /* ---- コマの5色（明るい所・基本・影・いちばん暗い所） ---- */
+  --piece-red-hi: #ffb3a8;    --piece-red: #f4545c;    --piece-red-lo: #b3242f;    --piece-red-deep: #6d0f1c;
+  --piece-yellow-hi: #fff6b8; --piece-yellow: #f6d24a; --piece-yellow-lo: #c2921a; --piece-yellow-deep: #7b5a07;
+  --piece-green-hi: #b5f7c9;  --piece-green: #36cf7e;  --piece-green-lo: #159058;  --piece-green-deep: #0a5637;
+  --piece-blue-hi: #b4e9ff;   --piece-blue: #42aee9;   --piece-blue-lo: #1c6dbd;   --piece-blue-deep: #0d3f7a;
+  --piece-white-hi: #ffffff;  --piece-white: #e8edf5;  --piece-white-lo: #aab4c6;  --piece-white-deep: #6f7a90;
+  --piece-ink: #0b0d14;       /* コマの数字 */
+
+  /* ---- 文字 ---- */
+  --font-display: 'Chakra Petch', 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', Meiryo, system-ui, sans-serif;
+  --font-body: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', Meiryo, system-ui, sans-serif;
+
+  --fs-micro: 0.625rem;   /* 10px 小さなラベル（英大文字・字間広め） */
+  --fs-label: 0.75rem;    /* 12px */
+  --fs-body: 0.875rem;    /* 14px */
+  --fs-lead: 1rem;        /* 16px */
+  --fs-title: 1.25rem;    /* 20px */
+  --fs-display: clamp(1.75rem, 7vw, 2.5rem);
+
+  --track-wide: 0.18em;   /* 英大文字のラベルの字間 */
+  --track-mid: 0.08em;
+
+  /* ---- 形 ---- */
+  --cut: 10px;            /* 角を斜めに落とす幅（盤の三角に合わせた形） */
+  --cut-sm: 6px;
+  --radius: 4px;
+
+  /* ---- 奥行き（影） ---- */
+  --shadow-panel: 0 18px 40px -18px rgb(0 0 0 / 0.85), 0 2px 6px rgb(0 0 0 / 0.45);
+  --shadow-float: 0 30px 60px -24px rgb(0 0 0 / 0.9), 0 8px 18px rgb(0 0 0 / 0.5);
+  --glow-turn: 0 0 18px rgb(var(--turn-rgb) / 0.28);
+
+  /* ---- 動き ---- */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-move: cubic-bezier(0.32, 0.02, 0.2, 1);
+  --hop-time: 0.46s;
+
+  /* ---- 画面の余白 ---- */
+  --gutter: clamp(12px, 4vw, 20px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* 後手の番のときに付ける（画面のいちばん外の箱に付けると、中の灯りが全部切り替わる） */
+.turn-ember {
+  --turn: var(--ember);
+  --turn-rgb: var(--ember-rgb);
+}
+
+.turn-ice {
+  --turn: var(--ice);
+  --turn-rgb: var(--ice-rgb);
+}
+
+/* 準備中（最初の1個を取る前）は、どちらの番でもない色 */
+.turn-setup {
+  --turn: var(--warn);
+  --turn-rgb: var(--warn-rgb);
+}

@@ -1,106 +1,82 @@
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import Piece from './Piece';
+import '../styles/ui.css';
+import '../styles/game.css';
 
-const PlayerCard = ({ label, score, isActive, colorClass, borderClass, align = 'left', compact = false }) => {
-    // スクリーンショットに忠実なスタイル定義
-    return (
-        <div
-            className={`
-                relative flex flex-col justify-between
-                ${compact ? 'p-3 w-[120px] h-[70px] sm:w-[140px] sm:h-[80px]' : 'p-4 w-[160px] h-[90px]'}
-                rounded-xl border
-                transition-all duration-300
-            `}
-            style={{
-                backgroundColor: isActive ? 'rgba(8, 30, 50, 0.6)' : 'rgba(10, 10, 14, 0.6)',
-                borderColor: isActive ? borderClass : 'rgba(255,255,255,0.08)',
-                boxShadow: isActive ? `0 0 12px ${borderClass}30, inset 0 0 10px ${borderClass}10` : 'none',
-            }}
-        >
-            {/* ラベル */}
-            <span
-                className={`font-black tracking-widest uppercase ${compact ? 'text-[10px]' : 'text-xs'} ${isActive ? 'text-white' : 'text-gray-500'}`}
-                style={{ textShadow: isActive ? `0 0 10px ${borderClass}80` : 'none' }}
-            >
-                {label}
-            </span>
+/**
+ * スコア1つ分。手番の側だけ明るくなり、名前の横に小さな三角が点く。
+ *   side  … 'left'／'right'
+ *   tone  … 'ice'（先手）／'ember'（後手）
+ *   taken … 取ったコマの色（取った順）。渡すと、数字の下に小さな玉で並ぶ
+ */
+export const ScoreBlock = ({ side = 'left', label, score, isActive = false, tone = 'ice', taken }) => (
+    <div
+        className={['score', `score--${tone}`, side === 'right' ? 'score--right' : '', isActive ? 'is-active' : '']
+            .filter(Boolean)
+            .join(' ')}
+    >
+        <span className="tp-label score__label">
+            <span className="score__mark" aria-hidden="true" />
+            {label}
+        </span>
+        <span className="score__value">
+            {score}
+            <span className="score__unit">PTS</span>
+        </span>
+        {taken && (
+            <ul className="score__taken" aria-label={`取ったコマ ${taken.length}個`}>
+                {taken.map((color, i) => (
+                    <motion.li
+                        key={i}
+                        className="score__bead"
+                        initial={{ scale: 0, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ type: 'spring', stiffness: 520, damping: 26, delay: 0.32 }}
+                    >
+                        <Piece color={color} bare />
+                    </motion.li>
+                ))}
+            </ul>
+        )}
+    </div>
+);
 
-            {/* スコア表示 */}
-            <div className={`flex items-baseline gap-1 ${align === 'right' ? 'self-end' : 'self-start'}`}>
-                <span
-                    className={`${compact ? 'text-3xl' : 'text-4xl'} font-black text-white leading-none`}
-                    style={{
-                        fontFamily: '"Rajdhani", "Inter", sans-serif',
-                        textShadow: isActive ? `0 0 15px ${borderClass}60` : 'none'
-                    }}
-                >
-                    {score}
-                </span>
-                <span className="text-[10px] font-bold text-gray-500 font-mono">PTS</span>
-            </div>
+/** 盤の空いた角に重ねて置くスコア（チュートリアルで使う。GameBoard の中に置く） */
+export const ScoreCorner = ({ side = 'left', ...rest }) => (
+    <div className={`board-corner board-corner--${side}`}>
+        <ScoreBlock side={side} {...rest} />
+    </div>
+);
 
-            {/* アクティブ時のグローエフェクト */}
-            {isActive && (
-                <div
-                    className="absolute inset-0 rounded-xl pointer-events-none"
-                    style={{ background: `radial-gradient(circle at ${align === 'right' ? 'top right' : 'bottom left'}, ${borderClass}20, transparent 60%)` }}
-                />
-            )}
-        </div>
-    );
-};
-
-const ScoreBoard = ({
-    scores,
-    turn,
-    phase,
-    lastActionMessage,
-    gameMode,
-    isReplaying,
-    compactMode = false
-}) => {
+/**
+ * スコアの帯（盤のすぐ上に置く）。
+ *   CPU戦：YOU と CPU／2人：PLAYER 1 と PLAYER 2／ソロ：SCORE の1つだけ（常に点灯）
+ *   taken … { p1: [色…], p2: [色…] }
+ */
+const ScoreBoard = ({ scores, turn, gameMode, taken }) => {
     const isCPUMode = gameMode?.startsWith('CPU_');
     const isSoloMode = gameMode === 'SOLO';
 
     return (
-        <div className={`w-full ${compactMode ? '' : 'max-w-lg'} mx-auto mb-2 ${compactMode ? 'px-0' : 'px-2'}`}>
-            <div className="flex justify-center items-center gap-4">
-                {/* プレイヤー1カード */}
-                <PlayerCard
-                    label={isCPUMode ? "YOU" : "PLAYER 1"}
-                    score={scores.p1}
-                    isActive={turn === 1 || isSoloMode}
-                    colorClass="text-cyan-400"
-                    borderClass="#3B82F6" // スクリーンショットの青に近い色
-                    align="left"
-                    compact={compactMode}
+        <div className="scores">
+            <ScoreBlock
+                side="left"
+                label={isSoloMode ? 'SCORE' : isCPUMode ? 'YOU' : 'PLAYER 1'}
+                score={scores.p1}
+                isActive={turn === 1 || isSoloMode}
+                tone="ice"
+                taken={taken?.p1}
+            />
+            {!isSoloMode && (
+                <ScoreBlock
+                    side="right"
+                    label={isCPUMode ? 'CPU' : 'PLAYER 2'}
+                    score={scores.p2}
+                    isActive={turn === 2}
+                    tone="ember"
+                    taken={taken?.p2}
                 />
-
-                {/* VS表示 */}
-                {!isSoloMode && (
-                    <div className="flex flex-col justify-center items-center h-full gap-2 opacity-80">
-                        <div className="w-[1px] h-3 bg-gray-500"></div>
-                        <span className="text-sm font-black text-white italic font-mono tracking-wider">VS</span>
-                        <div className="w-[1px] h-3 bg-gray-500"></div>
-                    </div>
-                )}
-
-                {/* プレイヤー2/CPUカード */}
-                {!isSoloMode && (
-                    <PlayerCard
-                        label={isCPUMode ? "CPU" : "PLAYER 2"}
-                        score={scores.p2}
-                        isActive={turn === 2}
-                        colorClass="text-red-400"
-                        borderClass="#3B82F6"
-                        align="right"
-                        compact={compactMode}
-                    />
-                )}
-            </div>
-
-            {/* メッセージ表示エリア */}
-
+            )}
         </div>
     );
 };
