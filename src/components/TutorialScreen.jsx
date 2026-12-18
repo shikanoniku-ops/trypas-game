@@ -1,12 +1,9 @@
 import GameBoard from './GameBoard';
-import BoardReflection from './board/BoardReflection';
 import { BOARD_ASPECT } from './board/projection';
 import Legend from './Legend';
 import { ScoreCorner } from './ScoreBoard';
 import TutorialGuide from './TutorialGuide';
 import Button from './ui/Button';
-import Pill from './ui/Pill';
-import Logo from './ui/Logo';
 import '../styles/game.css';
 
 /**
@@ -18,8 +15,7 @@ const TutorialScreen = ({ tutorial, onBackToTitle, onStartGame }) => {
     return (
         <div className="screen">
             <header className="hud">
-                <Logo width="clamp(92px, 28vw, 132px)" />
-                <Pill>TUTORIAL</Pill>
+                <h2 className="tp-heading hud__title">遊びながら覚える</h2>
             </header>
 
             <TutorialGuide
@@ -32,7 +28,7 @@ const TutorialScreen = ({ tutorial, onBackToTitle, onStartGame }) => {
 
             <div className="tutorial-actions">
                 <Button icon="arrowLeft" iconSize={16} onClick={onBackToTitle}>
-                    TOPに戻る
+                    メニュー
                 </Button>
                 {/* 進めているあいだは、案内のカードが主役。最後の段（クリア）で、このボタンを目立たせる */}
                 <Button
@@ -45,7 +41,7 @@ const TutorialScreen = ({ tutorial, onBackToTitle, onStartGame }) => {
                 </Button>
             </div>
 
-            {/* 盤（左上の空いた角にスコア）と、床の映り込み */}
+            {/* 盤（左上の空いた角にスコア） */}
             <div className="table" style={{ '--board-aspect': BOARD_ASPECT }}>
                 <div className="stage">
                     <GameBoard
@@ -56,11 +52,10 @@ const TutorialScreen = ({ tutorial, onBackToTitle, onStartGame }) => {
                         highlightSpots={step?.highlightSpots || []}
                         showGuideNumbers
                     >
-                        <ScoreCorner side="left" label="SCORE" score={tutorial.score} isActive tone="ice" />
+                        <ScoreCorner side="left" label="点数" score={tutorial.score} isActive tone="ice" />
                     </GameBoard>
                 </div>
 
-                <BoardReflection board={tutorial.board} />
             </div>
 
             <div className="console">

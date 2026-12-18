@@ -35,9 +35,68 @@ const SkullIcon = ({ size = 18 }) => (
     </svg>
 );
 
+// 見本 04_ceramic の「遊び方」：点数の帯と、3枚のカード（はじめに読むまとめ）
+const QUICK_ORDER = ['RED', 'YELLOW', 'GREEN', 'BLUE', 'WHITE'];
+const QUICK_NAME = { RED: '赤', YELLOW: '黄', GREEN: '緑', BLUE: '青', WHITE: '白' };
+
+const RulesQuick = () => (
+    <section className="rules-quick" aria-label="遊び方のまとめ">
+        <div className="rules-quick__points tp-cut">
+            <h3 className="rules-quick__caption">数字がそのまま点数</h3>
+            <ul className="rules-quick__row" aria-label={QUICK_ORDER.map((c) => `${QUICK_NAME[c]}${PIECE_SCORES[c]}点`).join('、')}>
+                {QUICK_ORDER.map((color) => (
+                    <li key={color} className="rules-quick__piece">
+                        <Piece color={color} />
+                    </li>
+                ))}
+            </ul>
+        </div>
+
+        <div className="rules-quick__card tp-cut">
+            <h4 className="rules-quick__title"><span className="rules-quick__no">01</span>最初の1個</h4>
+            <p className="rules-quick__text">赤以外のコマを取る</p>
+        </div>
+
+        <div className="rules-quick__card tp-cut">
+            <h4 className="rules-quick__title"><span className="rules-quick__no">02</span>ジャンプする</h4>
+            <ul className="rules-quick__list">
+                <li>直線に1〜3個を飛び越え、<span className="rules-nb">空いた穴へ</span></li>
+                <li>着地の手前の1個を取る</li>
+            </ul>
+            <div className="rules-quick__diagram" aria-hidden="true">
+                <span className="rules-quick__piece"><Piece color="BLUE" /></span>
+                <span className="rules-quick__piece"><Piece color="GREEN" /></span>
+                <span className="rules-quick__hole" />
+                <svg className="rules-quick__arrow" viewBox="0 0 200 40" preserveAspectRatio="none">
+                    <path d="M18,32 Q100,-6 176,26" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+                    <path d="M166,17 L180,28 L163,31" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+            </div>
+        </div>
+
+        <div className="rules-quick__card tp-cut">
+            <h4 className="rules-quick__title"><span className="rules-quick__no">03</span>赤がカギ</h4>
+            <ul className="rules-quick__list">
+                <li>赤を取ると、もう一度</li>
+                <li>最後の一手で赤を取ると負け</li>
+            </ul>
+        </div>
+
+        <div className="rules-quick__card tp-cut">
+            <h4 className="rules-quick__title"><span className="rules-quick__no">04</span>勝ち負け</h4>
+            <ul className="rules-quick__list">
+                <li>動かせるコマがなくなったら終わり</li>
+                <li>最後の一手を打った人の勝ち</li>
+            </ul>
+        </div>
+
+        <p className="rules-quick__more">くわしいルール</p>
+    </section>
+);
+
 /**
  * ルールブックの中身（ルールの窓 RulesModal の中に置く。タイトル画面とゲーム中で同じもの）。
- * 文言と節の順番は、デザイン刷新の前のまま保つ（変えるのは見た目だけ）。
+ * 文言と節の順番は、デザイン刷新の前のまま保つ。2026-12-18 の陶器の版で、先頭に見本のまとめ（RulesQuick）を足した。
  * 高さとスクロールは窓の側が持つ。ここは、幅に合わせて伸び縮みする読みもの。
  *   ・点数は PIECE_SCORES から出す（直書きにしない）
  *   ・絵文字は使わず、Icon と小さな SVG を使う
@@ -46,6 +105,9 @@ const SkullIcon = ({ size = 18 }) => (
 const RulesContentNew = () => {
     return (
         <div className="rules-book">
+            {/* はじめに読むまとめ（見本の3枚のカード） */}
+            <RulesQuick />
+
             {/* ロゴと概要 */}
             <section className="rules-intro">
                 <Logo width="clamp(140px, 48%, 190px)" className="rules-intro__logo" />

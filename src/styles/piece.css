@@ -1,4 +1,5 @@
-/* コマ（ガラスの玉）。大きさは親の箱に合わせる。色は tokens.css のコマの5色。 */
+/* コマ（厚みのある陶器の円盤）。大きさは親の箱に合わせる。色は tokens.css のコマの5色。
+   上の面は少しふくらみ、まわりに細い段（縁）があり、下に厚みの帯が見える（見本 04_ceramic）。 */
 
 .tp-piece {
   --p-hi: var(--piece-white-hi);
@@ -6,36 +7,46 @@
   --p: var(--piece-white);
   --p-lo: var(--piece-white-lo);
   --p-deep: var(--piece-white-deep);
+  --p-num: var(--piece-ink);
 
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  /* 上から：つや／下からの照り返し／玉の陰影 */
-  background:
-    radial-gradient(ellipse 30% 19% at 35% 23%, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0.35) 45%, rgb(255 255 255 / 0) 100%),
-    radial-gradient(circle at 54% 112%, rgb(var(--p-hi-rgb) / 0.7) 0%, rgb(var(--p-hi-rgb) / 0) 44%),
-    radial-gradient(circle at 37% 29%, var(--p-hi) 0%, var(--p) 40%, var(--p-lo) 76%, var(--p-deep) 100%);
+  isolation: isolate;
 }
 
-/* ふちの細い光（左上から光が当たっている） */
+/* 下の厚み：同じ色の濃い円を少し下へずらして敷く（大きさに合わせて伸び縮みするように % で持つ） */
+.tp-piece::before {
+  content: '';
+  position: absolute;
+  inset: 8% 0 -8% 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--p-lo) 0%, var(--p-deep) 100%);
+  box-shadow: 0 1px 2px rgb(70 50 25 / 0.35), 0 3px 6px rgb(70 50 25 / 0.18);
+  z-index: 0;
+}
+
+/* 上の面：左上から日が当たり、ふちへ向かって少し沈む。内側に細い段（縁）がひと回り */
 .tp-piece::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, transparent 64%, rgb(255 255 255 / 0.28) 68.5%, transparent 71%);
-  -webkit-mask-image: linear-gradient(135deg, #000 0%, #000 30%, transparent 55%);
-  mask-image: linear-gradient(135deg, #000 0%, #000 30%, transparent 55%);
-  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 79%, rgb(0 0 0 / 0.1) 81%, rgb(255 255 255 / 0.3) 84%, transparent 86.5%),
+    radial-gradient(circle at 36% 28%, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 36%),
+    radial-gradient(circle at 42% 34%, var(--p-hi) 0%, var(--p) 46%, var(--p) 74%, var(--p-lo) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
+  z-index: 1;
 }
 
-.tp-piece--red    { --p-hi: var(--piece-red-hi);    --p-hi-rgb: var(--piece-red-hi-rgb);    --p: var(--piece-red);    --p-lo: var(--piece-red-lo);    --p-deep: var(--piece-red-deep); }
-.tp-piece--yellow { --p-hi: var(--piece-yellow-hi); --p-hi-rgb: var(--piece-yellow-hi-rgb); --p: var(--piece-yellow); --p-lo: var(--piece-yellow-lo); --p-deep: var(--piece-yellow-deep); }
-.tp-piece--green  { --p-hi: var(--piece-green-hi);  --p-hi-rgb: var(--piece-green-hi-rgb);  --p: var(--piece-green);  --p-lo: var(--piece-green-lo);  --p-deep: var(--piece-green-deep); }
-.tp-piece--blue   { --p-hi: var(--piece-blue-hi);   --p-hi-rgb: var(--piece-blue-hi-rgb);   --p: var(--piece-blue);   --p-lo: var(--piece-blue-lo);   --p-deep: var(--piece-blue-deep); }
-.tp-piece--white  { --p-hi: var(--piece-white-hi);  --p-hi-rgb: var(--piece-white-hi-rgb);  --p: var(--piece-white);  --p-lo: var(--piece-white-lo);  --p-deep: var(--piece-white-deep); }
+.tp-piece--red    { --p-hi: var(--piece-red-hi);    --p-hi-rgb: var(--piece-red-hi-rgb);    --p: var(--piece-red);    --p-lo: var(--piece-red-lo);    --p-deep: var(--piece-red-deep);    --p-num: var(--piece-ink-light); }
+.tp-piece--yellow { --p-hi: var(--piece-yellow-hi); --p-hi-rgb: var(--piece-yellow-hi-rgb); --p: var(--piece-yellow); --p-lo: var(--piece-yellow-lo); --p-deep: var(--piece-yellow-deep); --p-num: var(--piece-ink); }
+.tp-piece--green  { --p-hi: var(--piece-green-hi);  --p-hi-rgb: var(--piece-green-hi-rgb);  --p: var(--piece-green);  --p-lo: var(--piece-green-lo);  --p-deep: var(--piece-green-deep);  --p-num: var(--piece-ink-light); }
+.tp-piece--blue   { --p-hi: var(--piece-blue-hi);   --p-hi-rgb: var(--piece-blue-hi-rgb);   --p: var(--piece-blue);   --p-lo: var(--piece-blue-lo);   --p-deep: var(--piece-blue-deep);   --p-num: var(--piece-ink-light); }
+.tp-piece--white  { --p-hi: var(--piece-white-hi);  --p-hi-rgb: var(--piece-white-hi-rgb);  --p: var(--piece-white);  --p-lo: var(--piece-white-lo);  --p-deep: var(--piece-white-deep);  --p-num: var(--piece-ink); }
 
 /* 数字（コマの大きさに合わせて伸び縮みする） */
 .tp-piece__num {
@@ -45,15 +56,16 @@
   height: 100%;
   pointer-events: none;
   user-select: none;
+  z-index: 2;
 }
 
 .tp-piece__num text {
-  font-family: var(--font-display);
-  font-size: 52px;
-  font-weight: 700;
-  fill: var(--piece-ink);
-  stroke: rgb(255 255 255 / 0.42);
-  stroke-width: 2.6px;
+  font-family: var(--font-body);
+  font-size: 60px;
+  font-weight: 800;
+  fill: var(--p-num);
+  stroke: rgb(0 0 0 / 0.14);
+  stroke-width: 1.2px;
   paint-order: stroke;
   stroke-linejoin: round;
 }

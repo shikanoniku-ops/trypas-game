@@ -75,7 +75,7 @@
 .over-solo__value {
   font-family: var(--font-display);
   font-size: 4rem;
-  font-weight: 300;
+  font-weight: 800;
   line-height: 0.95;
   letter-spacing: -0.01em;
   color: var(--text);
@@ -230,7 +230,7 @@
 .over-side__value {
   font-family: var(--font-display);
   font-size: 2rem;
-  font-weight: 300;
+  font-weight: 800;
   line-height: 0.95;
 }
 

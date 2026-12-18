@@ -1,35 +1,32 @@
 import { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import GameBoard from './GameBoard';
-import BoardReflection from './board/BoardReflection';
 import { BOARD_ASPECT } from './board/projection';
 import RulesModal from './RulesModal';
 import FeedbackModal from './FeedbackModal';
 import Button from './ui/Button';
-import Pill from './ui/Pill';
 import Logo from './ui/Logo';
-import Icon from './ui/Icon';
 import PresenceDiv from './ui/PresenceDiv';
 import packageJson from '../../package.json';
 import '../styles/game.css';
 import '../styles/title.css';
 
-// タイトルに飾る盤（押せない飾り。各色3個ずつの、決まった並び）
+// タイトルに飾る盤（押せない飾り。各色3個ずつの、決まった並び。見本 04_ceramic と同じ）
 const HERO_BOARD = [
     'WHITE',
     'BLUE', 'GREEN',
     'YELLOW', 'RED', 'BLUE',
     'RED', 'GREEN', 'WHITE', 'YELLOW',
-    'GREEN', 'YELLOW', 'WHITE', 'BLUE', 'RED',
+    'BLUE', 'GREEN', 'WHITE', 'YELLOW', 'RED',
 ];
 const NO_MOVES = [];
 const noop = () => {};
 
 // CPU の強さ（pips は強さのしるしの数）
 const CPU_LEVELS = [
-    { level: 'EASY', sub: 'かんたん', mode: 'CPU_EASY', pips: 1 },
-    { level: 'NORMAL', sub: 'ふつう', mode: 'CPU_NORMAL', pips: 2 },
-    { level: 'HARD', sub: 'むずかしい', mode: 'CPU_HARD', pips: 3 },
+    { level: 'かんたん', mode: 'CPU_EASY', pips: 1 },
+    { level: 'ふつう', mode: 'CPU_NORMAL', pips: 2 },
+    { level: 'むずかしい', mode: 'CPU_HARD', pips: 3 },
 ];
 
 // メニューの入れ替わり（main ⇔ vs ⇔ solo）
@@ -40,26 +37,9 @@ const paneMotion = {
     transition: { duration: 0.26, ease: [0.2, 0.7, 0.2, 1] },
 };
 
-/** メニューの1行（左に印、英字の名前と日本語のひとこと、右に矢印） */
-const MenuItem = ({ icon, label, caption, lead = false, onClick }) => (
-    <button type="button" className={`title-item tp-cut ${lead ? 'title-item--lead' : ''}`.trim()} onClick={onClick}>
-        <span className="title-item__icon" aria-hidden="true">
-            <Icon name={icon} size={18} />
-        </span>
-        <span className="title-item__text">
-            <span className="title-item__label">{label}</span>
-            <span className="title-item__caption">{caption}</span>
-        </span>
-        <Icon name="chevronRight" size={18} className="title-item__go" />
-    </button>
-);
-
-/** 下の階層の見出し（VS MODE・SOLO PLAY） */
-const MenuHead = ({ title, subtitle }) => (
-    <div className="title-head">
-        <h2 className="title-head__title">{title}</h2>
-        <p className="tp-label title-head__sub">{subtitle}</p>
-    </div>
+/** 見出し（両脇に紺の短い線） */
+const MenuHead = ({ title }) => (
+    <h2 className="tp-heading title-head">{title}</h2>
 );
 
 /**
@@ -73,9 +53,8 @@ const TitleScreen = ({ onStart, onToggleAudio, isMuted }) => {
 
     return (
         <div className="screen title">
-            {/* 上：ひとことと、音のON/OFF */}
+            {/* 上：音のON/OFF */}
             <header className="title-top">
-                <p className="tp-label title-top__tag">Abstract Strategy Game</p>
                 <Button
                     icon={isMuted ? 'volumeOff' : 'volumeOn'}
                     onClick={onToggleAudio}
@@ -84,15 +63,13 @@ const TitleScreen = ({ onStart, onToggleAudio, isMuted }) => {
                 />
             </header>
 
-            {/* ロゴと版 */}
+            {/* ロゴ・読み方・ひとこと */}
             <div className="title-brand">
                 <h1 className="title-brand__logo">
-                    <Logo width="min(62vw, 300px)" />
+                    <Logo width="min(72vw, 290px)" />
                 </h1>
-                <div className="title-brand__meta">
-                    <Pill>Prototype</Pill>
-                    <span className="tp-num title-brand__ver">v{packageJson.version}</span>
-                </div>
+                <p className="title-brand__kana">トライパス</p>
+                <p className="title-brand__tagline">一手が、流れを変える。</p>
             </div>
 
             {/* メニュー */}
@@ -104,17 +81,20 @@ const TitleScreen = ({ onStart, onToggleAudio, isMuted }) => {
                             {/* 飾りの盤（押せない・読み上げない） */}
                             <div className="title-hero" style={{ '--board-aspect': BOARD_ASPECT }} aria-hidden="true" inert>
                                 <div className="stage">
-                                    <GameBoard board={HERO_BOARD} onSpotClick={noop} selectedSpot={null} validMoves={NO_MOVES}>
-                                        <span className="title-hero__kana">トライパス</span>
-                                    </GameBoard>
+                                    <GameBoard board={HERO_BOARD} onSpotClick={noop} selectedSpot={null} validMoves={NO_MOVES} />
                                 </div>
-                                <BoardReflection board={HERO_BOARD} />
                             </div>
 
                             <nav className="title-menu" aria-label="メニュー">
-                                <MenuItem icon="versus" label="VS MODE" caption="対戦する" lead onClick={() => setMenuState('vs')} />
-                                <MenuItem icon="user" label="SOLO PLAY" caption="ひとりで遊ぶ" onClick={() => setMenuState('solo')} />
-                                <MenuItem icon="book" label="HOW TO PLAY" caption="遊び方" onClick={() => setShowRules(true)} />
+                                <Button variant="primary" size="lg" block onClick={() => setMenuState('vs')}>
+                                    対戦する
+                                </Button>
+                                <Button block className="title-menu__sub" onClick={() => setMenuState('solo')}>
+                                    ひとりで遊ぶ
+                                </Button>
+                                <Button block className="title-menu__sub" onClick={() => setShowRules(true)}>
+                                    遊び方
+                                </Button>
                             </nav>
                         </PresenceDiv>
                     )}
@@ -122,19 +102,18 @@ const TitleScreen = ({ onStart, onToggleAudio, isMuted }) => {
                     {/* ===== 対戦（相手を選ぶ） ===== */}
                     {menuState === 'vs' && (
                         <PresenceDiv key="vs" className="title-pane title-pane--sub" {...paneMotion}>
-                            <MenuHead title="VS MODE" subtitle="Challenge Your Mind" />
+                            <MenuHead title="対戦する" />
 
-                            <section className="title-group" aria-labelledby="title-vs-cpu">
-                                <h3 id="title-vs-cpu" className="tp-label title-group__label">
-                                    <span className="title-group__mark" aria-hidden="true" />
-                                    VS CPU
+                            <section className="title-group tp-cut" aria-labelledby="title-vs-cpu">
+                                <h3 id="title-vs-cpu" className="title-group__label">
+                                    コンピューターと対戦
                                 </h3>
                                 <div className="title-levels">
                                     {CPU_LEVELS.map((item) => (
                                         <button
-                                            key={item.level}
+                                            key={item.mode}
                                             type="button"
-                                            className="title-level tp-cut"
+                                            className="title-level"
                                             onClick={() => onStart(item.mode)}
                                         >
                                             <span className="title-level__pips" aria-hidden="true">
@@ -143,22 +122,22 @@ const TitleScreen = ({ onStart, onToggleAudio, isMuted }) => {
                                                 ))}
                                             </span>
                                             <span className="title-level__name">{item.level}</span>
-                                            <span className="title-level__sub">{item.sub}</span>
                                         </button>
                                     ))}
                                 </div>
                             </section>
 
-                            <section className="title-group" aria-labelledby="title-vs-player">
-                                <h3 id="title-vs-player" className="tp-label title-group__label">
-                                    <span className="title-group__mark" aria-hidden="true" />
-                                    VS PLAYER
+                            <section className="title-group tp-cut" aria-labelledby="title-vs-player">
+                                <h3 id="title-vs-player" className="title-group__label">
+                                    ふたりで対戦
                                 </h3>
-                                <MenuItem icon="users" label="2 PLAYERS" caption="同じ画面でふたり" onClick={() => onStart('LOCAL')} />
+                                <Button variant="primary" block onClick={() => onStart('LOCAL')}>
+                                    同じ画面でふたりで遊ぶ
+                                </Button>
                             </section>
 
                             <Button variant="quiet" icon="arrowLeft" iconSize={16} block onClick={() => setMenuState('main')}>
-                                BACK
+                                もどる
                             </Button>
                         </PresenceDiv>
                     )}
@@ -166,13 +145,17 @@ const TitleScreen = ({ onStart, onToggleAudio, isMuted }) => {
                     {/* ===== ひとりで遊ぶ ===== */}
                     {menuState === 'solo' && (
                         <PresenceDiv key="solo" className="title-pane title-pane--sub" {...paneMotion}>
-                            <MenuHead title="SOLO PLAY" subtitle="Train Your Mind" />
+                            <MenuHead title="ひとりで遊ぶ" />
 
                             <nav className="title-menu" aria-label="ソロのメニュー">
-                                <MenuItem icon="play" label="START GAME" caption="ゲームを始める" lead onClick={() => onStart('SOLO')} />
-                                <MenuItem icon="route" label="TUTORIAL" caption="遊びながら覚える" onClick={() => onStart('TUTORIAL')} />
+                                <Button variant="primary" size="lg" block onClick={() => onStart('SOLO')}>
+                                    ゲームを始める
+                                </Button>
+                                <Button block className="title-menu__sub" onClick={() => onStart('TUTORIAL')}>
+                                    遊びながら覚える
+                                </Button>
                                 <Button variant="quiet" icon="arrowLeft" iconSize={16} block onClick={() => setMenuState('main')}>
-                                    BACK
+                                    もどる
                                 </Button>
                             </nav>
                         </PresenceDiv>
@@ -180,18 +163,19 @@ const TitleScreen = ({ onStart, onToggleAudio, isMuted }) => {
                 </AnimatePresence>
             </div>
 
-            {/* 下：クレジットと、ご意見の窓口 */}
+            {/* 下：クレジット・版と、ご意見の窓口 */}
             <footer className="title-foot">
-                <p className="tp-label title-foot__credit">
+                <p className="title-foot__credit">
                     Game Design: <span>Dr. Q</span>
+                    <span className="title-foot__ver">v{packageJson.version}</span>
                 </p>
                 <Button size="sm" variant="quiet" icon="mail" iconSize={15} onClick={() => setShowFeedback(true)}>
-                    Feedback
+                    ご意見
                 </Button>
             </footer>
 
             {/* ルールのモーダル */}
-            <RulesModal open={showRules} onClose={() => setShowRules(false)} />
+            <RulesModal open={showRules} onClose={() => setShowRules(false)} closeLabel="遊んでみる" />
 
             {/* フィードバックのモーダル */}
             <FeedbackModal isOpen={showFeedback} onClose={() => setShowFeedback(false)} />

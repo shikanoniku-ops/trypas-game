@@ -30,12 +30,12 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 
-  background: var(--ink);
+  background: var(--surface-1);
 }
 
 body {
   color: var(--text);
-  background: var(--ink);
+  background: var(--surface-1);
   font-family: var(--font-body);
   font-size: var(--fs-body);
   line-height: 1.6;

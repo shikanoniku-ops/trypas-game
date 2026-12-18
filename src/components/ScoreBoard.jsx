@@ -4,10 +4,10 @@ import '../styles/ui.css';
 import '../styles/game.css';
 
 /**
- * スコア1つ分。手番の側だけ明るくなり、名前の横に小さな三角が点く。
+ * スコア1つ分（丸い札に、名前と点数）。手番の側だけ淡い青の札になる。
  *   side  … 'left'／'right'
  *   tone  … 'ice'（先手）／'ember'（後手）
- *   taken … 取ったコマの色（取った順）。渡すと、数字の下に小さな玉で並ぶ
+ *   taken … 取ったコマの色（取った順）。渡すと、札の中の下の段に小さな玉で並ぶ
  */
 export const ScoreBlock = ({ side = 'left', label, score, isActive = false, tone = 'ice', taken }) => (
     <div
@@ -15,13 +15,9 @@ export const ScoreBlock = ({ side = 'left', label, score, isActive = false, tone
             .filter(Boolean)
             .join(' ')}
     >
-        <span className="tp-label score__label">
-            <span className="score__mark" aria-hidden="true" />
-            {label}
-        </span>
-        <span className="score__value">
+        <span className="score__label">{label}</span>
+        <span className="score__value" aria-label={`${score}点`}>
             {score}
-            <span className="score__unit">PTS</span>
         </span>
         {taken && (
             <ul className="score__taken" aria-label={`取ったコマ ${taken.length}個`}>
@@ -50,7 +46,7 @@ export const ScoreCorner = ({ side = 'left', ...rest }) => (
 
 /**
  * スコアの帯（盤のすぐ上に置く）。
- *   CPU戦：YOU と CPU／2人：PLAYER 1 と PLAYER 2／ソロ：SCORE の1つだけ（常に点灯）
+ *   CPU戦：YOU と CPU／2人：P1 と P2／ソロ：点数 の1つだけ（常に点灯）
  *   taken … { p1: [色…], p2: [色…] }
  */
 const ScoreBoard = ({ scores, turn, gameMode, taken }) => {
@@ -61,7 +57,7 @@ const ScoreBoard = ({ scores, turn, gameMode, taken }) => {
         <div className="scores">
             <ScoreBlock
                 side="left"
-                label={isSoloMode ? 'SCORE' : isCPUMode ? 'YOU' : 'PLAYER 1'}
+                label={isSoloMode ? '点数' : isCPUMode ? 'YOU' : 'P1'}
                 score={scores.p1}
                 isActive={turn === 1 || isSoloMode}
                 tone="ice"
@@ -70,7 +66,7 @@ const ScoreBoard = ({ scores, turn, gameMode, taken }) => {
             {!isSoloMode && (
                 <ScoreBlock
                     side="right"
-                    label={isCPUMode ? 'CPU' : 'PLAYER 2'}
+                    label={isCPUMode ? 'CPU' : 'P2'}
                     score={scores.p2}
                     isActive={turn === 2}
                     tone="ember"

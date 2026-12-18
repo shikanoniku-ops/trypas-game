@@ -1,9 +1,7 @@
 /* ============================================================
-   ゲーム画面とチュートリアル画面
-   並び：上の表示（ロゴ・状態）→ 盤まわり（知らせの1行・スコア・盤・卓への映り込み）→ 下（時間と配点の帯・操作）
+   ゲーム画面とチュートリアル画面（見本 04_ceramic の「ゲーム画面」）
+   並び：見出し（遊び方の名前）→ 点数の札 → 手番の札 → 盤 → 案内の1行 → 凡例の帯 → メニュー・やり直す
    いちばん狭い 375×560 で全部が収まるように、高さの決まった行と、残りを使う盤に分ける。
-   背の高い画面で余る分は、盤の上に少し、盤の下（卓にコマの色がうっすら映る）に多めに回す。
-   卓の木の上に直に置く文字には、暗い影を付けて読みやすくする。
    ============================================================ */
 
 .screen {
@@ -15,7 +13,7 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: clamp(6px, 1.5vh, 16px);
+  gap: clamp(6px, 1.4vh, 14px);
   padding:
     max(clamp(8px, 1.6vh, 18px), var(--safe-top))
     max(var(--gutter), var(--safe-right))
@@ -23,60 +21,71 @@
     max(var(--gutter), var(--safe-left));
 }
 
-/* ---- 上の表示：ロゴ（左）と、いまの状態の札（右） ---- */
+/* ---- 見出し：遊び方の名前（真ん中）と、左右の丸いボタン ---- */
 .hud {
   flex-shrink: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 32px;
+  gap: 6px;
+  min-height: 44px;
 }
 
-/* ---- 盤まわりのまとまり ---- */
+.hud__title {
+  grid-column: 2;
+  margin: 0;
+  font-size: clamp(16px, 5.4vw, 26px);
+  letter-spacing: 0.03em;
+}
+
+/* 見出しの両脇の線は、文字に場所を譲って縮む（細い画面では消える） */
+.hud__title::before,
+.hud__title::after {
+  min-width: 0;
+}
+
+.hud > .tp-btn:last-child {
+  grid-column: 3;
+}
+
+/* ---- 盤まわりのまとまり（盤を残りの高さの真ん中に置く） ---- */
 .table {
-  --table-gap: clamp(4px, 1.1vh, 12px);
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--table-gap);
-  /* 盤から卓へ伸びる光の線は、下の操作の段の手前で切る（上と左右は切らない）。
-     背の低い画面で、ボタンのすき間や下から線の切れ端がのぞかないように。 */
-  clip-path: inset(-2000px -2000px 0 -2000px);
+  justify-content: center;
 }
 
-/* 余った高さの、上の取り分（下の取り分は .floor） */
-.table::before {
-  content: '';
-  flex: 24 1 0;
-  min-height: 0;
-  margin-bottom: calc(-1 * var(--table-gap));
-}
-
-/* ---- スコア（盤のすぐ上に、大きく細い数字で。取ったコマは盤の空いた角へ並ぶ） ---- */
+/* ---- 点数の札（P1 と P2 を左右に。手番の側は淡い青の札） ---- */
 .scores {
   position: relative;
   z-index: 3;
   flex-shrink: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 14px;
   pointer-events: none;
 }
 
 .score {
   --tone: var(--ice);
   --tone-rgb: var(--ice-rgb);
+  --bead: clamp(7px, 2.2vw, 9px);
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  column-gap: clamp(14px, 6vw, 26px);
+  row-gap: 3px;
   min-width: 0;
-  color: rgb(var(--muted-rgb) / 0.82);
-  text-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.85);
-  transition: color 0.35s ease;
+  padding: clamp(4px, 0.9vh, 8px) 8px clamp(5px, 0.9vh, 8px);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #faf6ef, #f3ede3);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #e0d6c6, 0 6px 10px rgb(var(--shadow-rgb) / 0.1);
+  transition: background 0.35s ease, box-shadow 0.35s ease;
 }
 
 .score--ember {
@@ -84,92 +93,40 @@
   --tone-rgb: var(--ember-rgb);
 }
 
-.score--right {
-  align-items: flex-end;
-  text-align: right;
-}
-
 .score__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* 手番のしるし（小さな三角）。手番の側だけ点く */
-.score__mark {
-  width: 0;
-  height: 0;
-  border-style: solid;
-  border-width: 4px 0 4px 6px;
-  border-color: transparent transparent transparent var(--tone);
-  filter: drop-shadow(0 0 4px var(--tone));
-  opacity: 0;
-  transform: translateX(-4px);
-  transition: opacity 0.3s ease, transform 0.3s var(--ease-out);
-}
-
-.score--right .score__mark {
-  order: 2;
-  border-width: 4px 6px 4px 0;
-  border-color: transparent var(--tone) transparent transparent;
-  transform: translateX(4px);
+  font-weight: 800;
+  font-size: clamp(15px, 4.8vw, 20px);
+  letter-spacing: 0.04em;
+  color: var(--navy);
+  white-space: nowrap;
 }
 
 .score__value {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-family: var(--font-display);
-  font-size: clamp(2.25rem, 7.4vh, 4.25rem);
-  font-weight: 300;
-  line-height: 0.92;
-  letter-spacing: -0.01em;
-}
-
-.score__unit {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: clamp(26px, 8.6vw, 36px);
+  font-weight: 800;
+  line-height: 1;
+  color: #111;
+  font-variant-numeric: tabular-nums;
 }
 
 .score.is-active {
-  color: var(--text);
+  background: linear-gradient(180deg, #d9e6f7, #c8dbf3);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 3px 0 #a9c1e2, 0 6px 10px rgb(40 80 150 / 0.15);
 }
 
-.score.is-active .score__label {
-  color: var(--tone);
-}
-
-.score.is-active .score__mark {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-.score.is-active .score__value {
-  text-shadow: 0 2px 6px rgb(var(--shadow-rgb) / 0.8), 0 0 22px rgb(var(--tone-rgb) / 0.3);
-}
-
-/* 取ったコマ（小さな玉）。行の高さを取らずに、盤の空いた角へはみ出して並ぶ */
+/* 取ったコマ（小さな円盤）。札の中の下の段に、1列で並ぶ。
+   まだ取っていなくても段の高さを取っておくので、1個目を取ったときに札の高さが変わらない */
 .score__taken {
-  --bead: clamp(10px, 3vw, 13px);
-  position: absolute;
-  top: calc(100% + 7px);
-  left: 1px;
+  grid-column: 1 / -1;
+  justify-self: center;
   display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  width: max-content;
-  max-width: calc(9 * var(--bead) + 8 * 3px);
+  gap: 2px;
+  min-height: var(--bead);
+  max-width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.score--right .score__taken {
-  left: auto;
-  right: 1px;
-  flex-direction: row-reverse;
 }
 
 .score__bead {
@@ -179,50 +136,94 @@
   flex-shrink: 0;
 }
 
-/* ---- 知らせの1行（高さを固定して、出たり消えたりしても盤が動かないようにする） ---- */
+/* ---- 手番の札（紺の丸い札と、両脇の小さな線） ---- */
+.turn {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.turn__pill {
+  position: relative;
+  height: clamp(30px, 4.4vh, 36px);
+  padding: 0 clamp(22px, 8vw, 36px);
+  font-size: clamp(15px, 4.8vw, 19px);
+  --fill: var(--navy-deep);
+}
+
+.turn.turn-setup .turn__pill,
+.turn__pill.turn-setup {
+  --fill: var(--warn);
+}
+
+.turn__pill::before,
+.turn__pill::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 24px;
+  transform: translateY(-50%);
+  background:
+    linear-gradient(var(--navy), var(--navy)) 0 2px / 12px 3px no-repeat,
+    linear-gradient(var(--navy), var(--navy)) 2px 11px / 14px 3px no-repeat,
+    linear-gradient(var(--navy), var(--navy)) 0 20px / 12px 3px no-repeat;
+  border-radius: 2px;
+}
+
+.turn__pill::before {
+  right: calc(100% + 8px);
+  transform: translateY(-50%) scaleX(-1);
+}
+
+.turn__pill::after {
+  left: calc(100% + 8px);
+}
+
+/* ---- 案内の1行（高さを固定して、出たり消えたりしても盤が動かないようにする） ---- */
 .msg {
   flex-shrink: 0;
-  height: 24px;
+  min-height: 26px;
   display: flex;
   align-items: center;
+  justify-content: center;
   min-width: 0;
 }
 
 .msg__in {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  justify-content: center;
+  gap: 8px;
   min-width: 0;
   max-width: 100%;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.3;
-  color: var(--text);
-  text-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.9);
+  margin: 0;
+  font-size: clamp(14px, 4.4vw, 17px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--navy);
 }
 
-.msg__mark {
-  flex-shrink: 0;
-  width: 14px;
-  height: 2px;
-  background: var(--turn);
-  box-shadow: 0 0 8px var(--turn);
+/* 操作の案内は、両脇に ＼ ／ を添える */
+.msg__in--hint::before {
+  content: '＼';
+  font-weight: 700;
+}
+
+.msg__in--hint::after {
+  content: '／';
+  font-weight: 700;
 }
 
 .msg__icon {
   flex-shrink: 0;
   color: var(--warn);
-  filter: drop-shadow(0 0 6px rgb(var(--warn-rgb) / 0.5));
 }
 
 .msg__in--setup {
   color: var(--warn);
-}
-
-.msg__in--setup .msg__mark {
-  background: var(--warn);
-  box-shadow: 0 0 8px var(--warn);
 }
 
 /* ---- 盤の置き場（盤の縦横比のまま。高さが足りないときだけ縮む） ---- */
@@ -260,67 +261,16 @@
   }
 }
 
-/* ---- 盤の下の卓：ニスを塗った木に、コマの色がうっすら映る（コマを取ると、映り込みも1つ消える） ---- */
-.floor {
-  container-type: inline-size;
-  position: relative;
-  z-index: 0;
-  flex: 76 1 0;
-  margin-top: calc(-1 * var(--table-gap) - 20px);
-  overflow: hidden;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.7) 40%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.7) 40%, transparent 100%);
-}
-
-/* ゲームとチュートリアルの盤では、盤に重ねた分より低くしない。0 まで縮むと、盤の手前のふちが
-   この段の下（.table の切り取り）で切れてしまう（横向きのスマートフォンなど、背の低い画面）。
-   タイトルの飾りの盤は、置き場（.title-hero）の下の余白で同じ分を空けているので、ここでは足さない。 */
-.table > .floor {
-  min-height: calc(var(--table-gap) + 20px);
-}
-
-/* 盤の手前の光の線（手番の色）の映り込み */
-.floor::before {
-  content: '';
-  position: absolute;
-  left: 10%;
-  right: 10%;
-  top: 14px;
-  height: 56px;
-  background: radial-gradient(ellipse 50% 100% at 50% 0%, rgb(var(--turn-rgb) / 0.13) 0%, transparent 100%);
-  transition: background 0.6s ease;
-}
-
-.floor__light {
-  --c-rgb: var(--piece-white-rgb);
-  position: absolute;
-  width: 13cqw;
-  height: 30cqw;
-  border-radius: 50%;
-  background: radial-gradient(ellipse closest-side, rgb(var(--c-rgb)) 0%, rgb(var(--c-rgb) / 0.38) 46%, rgb(var(--c-rgb) / 0) 100%);
-  transform: translate(-50%, -16%);
-  opacity: 0;
-  transition: opacity 0.55s ease;
-}
-
-.floor__light[data-color] { opacity: calc(var(--a, 0.4) * 0.5); }
-.floor__light[data-color='RED'] { --c-rgb: var(--piece-red-rgb); }
-.floor__light[data-color='YELLOW'] { --c-rgb: var(--piece-yellow-rgb); }
-.floor__light[data-color='GREEN'] { --c-rgb: var(--piece-green-rgb); }
-.floor__light[data-color='BLUE'] { --c-rgb: var(--piece-blue-rgb); }
-.floor__light[data-color='WHITE'] { --c-rgb: var(--piece-white-rgb); }
-
-/* ---- 時間と配点の帯（操作のすぐ上） ---- */
+/* ---- 凡例の帯（生成りの丸い棒に、数字入りのコマを並べる。左に経過時間） ---- */
 .strip {
-  --c: 7px;
+  --c: 999px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 34px;
-  padding: 5px 12px;
+  min-height: clamp(50px, 7.4vh, 66px);
+  padding: 6px clamp(14px, 4.4vw, 22px);
 }
 
 .strip__time {
@@ -334,11 +284,11 @@
   justify-content: center;
 }
 
-/* ---- 凡例（コマの色と点数） ---- */
+/* ---- 凡例（数字入りのコマ） ---- */
 .legend {
   display: flex;
   align-items: center;
-  gap: clamp(4px, 2vw, 12px);
+  gap: clamp(8px, 3.4vw, 20px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -347,34 +297,21 @@
 .legend__item {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-family: var(--font-display);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1;
-  color: rgb(var(--text-rgb) / 0.86);
-  white-space: nowrap;
 }
 
 .legend__dot {
-  width: 12px;
-  height: 12px;
+  width: clamp(28px, 9vw, 40px);
+  height: clamp(28px, 9vw, 40px);
   flex-shrink: 0;
-}
-
-.legend__unit {
-  margin-left: 1px;
-  font-family: var(--font-body);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  color: var(--muted);
+  margin-bottom: 3px;
 }
 
 /* ---- タイマー ---- */
 .timer {
-  font-size: 1.125rem;
-  font-weight: 500;
-  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--muted);
   letter-spacing: 0.02em;
 }
 
@@ -395,16 +332,15 @@
   top: 50%;
   height: 26%;
   transform: translateY(-50%);
-  background: linear-gradient(90deg, transparent 0%, rgb(var(--ink-rgb) / 0.78) 22%, rgb(var(--ink-rgb) / 0.78) 78%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.88) 22%, rgb(255 255 255 / 0.88) 78%, transparent 100%);
 }
 
 .trypas__line {
   position: absolute;
   left: 8%;
   right: 8%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--turn) 20%, var(--turn) 80%, transparent);
-  box-shadow: 0 0 10px var(--turn);
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--navy) 20%, var(--navy) 80%, transparent);
 }
 
 .trypas__line--top { top: 0; }
@@ -412,17 +348,13 @@
 
 .trypas__text {
   position: relative;
-  font-family: var(--font-display);
+  font-family: var(--font-logo);
   font-size: 13.5em;
-  font-weight: 700;
-  font-style: italic;
-  letter-spacing: 0.06em;
+  font-weight: 900;
+  letter-spacing: 0.02em;
   line-height: 1;
-  color: var(--text);
-  text-shadow:
-    0 0.03em 0.05em rgb(var(--shadow-rgb) / 0.9),
-    0 0 0.18em rgb(var(--turn-rgb) / 0.9),
-    0 0 0.6em rgb(var(--turn-rgb) / 0.5);
+  color: var(--piece-red);
+  text-shadow: 0 0.04em 0 var(--piece-red-lo), 0 0.08em 0.14em rgb(var(--shadow-rgb) / 0.35);
   white-space: nowrap;
 }
 
@@ -438,28 +370,25 @@
 
 .controls {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) 48px;
-  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 6vw, 28px);
+  padding: 0 clamp(0px, 2vw, 10px);
 }
 
 .controls .tp-btn {
-  padding: 0 6px;
-  gap: 0.5em;
-  color: rgb(var(--text-rgb) / 0.88);
-}
-
-.controls .controls__reset {
-  color: var(--danger);
+  min-height: clamp(44px, 6vh, 48px);
+  padding: 0 8px;
+  font-size: clamp(16px, 5vw, 19px);
 }
 
 /* リプレイの操作 */
 .replay {
-  --c: 8px;
+  --c: 999px;
   display: grid;
   grid-template-columns: minmax(0, auto) repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: 6px;
-  padding: 4px 4px 4px 12px;
+  padding: 6px 8px 6px 18px;
 }
 
 .replay__label {
@@ -471,11 +400,11 @@
 }
 
 .replay__count {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 800;
   line-height: 1;
-  color: var(--text);
+  color: var(--navy);
 }
 
 .replay .tp-btn {
@@ -492,9 +421,8 @@
 }
 
 .overview__hint {
-  --c: 6px;
-  --edge: rgb(var(--warn-rgb) / 0.4);
-  --fill: linear-gradient(180deg, rgb(var(--warn-rgb) / 0.1), rgb(var(--warn-rgb) / 0.03)), var(--plate);
+  --c: 16px;
+  --fill: linear-gradient(180deg, #fff8e6, #fbefd2);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -512,10 +440,10 @@
 
 /* ---- チュートリアル ---- */
 .guide {
-  --c: 10px;
-  --edge: var(--hairline);
+  --c: 18px;
   flex-shrink: 0;
   display: block;
+  overflow: hidden;
   width: 100%;
   padding: 0;
   text-align: left;
@@ -529,7 +457,7 @@ button.guide {
 
 /* 盤を押す段：ふちの内側が、ゆっくり明るくなったり戻ったりする（「盤を押してください」の合図） */
 .guide--act {
-  --edge: rgb(var(--ice-rgb) / 0.6);
+  --edge: rgb(var(--ice-rgb) / 0.35);
 }
 
 .guide--act::after {
@@ -537,7 +465,8 @@ button.guide {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  box-shadow: inset 0 0 0 1px rgb(var(--ice-rgb) / 0.55), inset 0 0 14px rgb(var(--ice-rgb) / 0.3);
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px rgb(var(--ice-rgb) / 0.55), inset 0 0 14px rgb(var(--ice-rgb) / 0.2);
   animation: guide-breathe 1.6s ease-in-out infinite;
 }
 
@@ -546,14 +475,13 @@ button.guide {
 }
 
 .guide__progress {
-  height: 2px;
-  background: rgb(var(--text-rgb) / 0.1);
+  height: 4px;
+  background: rgb(var(--navy-rgb) / 0.1);
 }
 
 .guide__bar {
   height: 100%;
   background: var(--ice);
-  box-shadow: 0 0 8px var(--ice);
   transform-origin: 0 50%;
   transition: transform 0.5s var(--ease-out);
 }
@@ -593,9 +521,9 @@ button.guide {
 }
 
 .guide__score {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 800;
   color: var(--warn);
 }
 
@@ -689,41 +617,29 @@ button.guide--tap:active .guide__sub {
 @media (max-width: 366px) {
   .strip {
     gap: 8px;
-    padding: 5px 10px;
+    padding: 5px 12px;
   }
 
   .legend {
-    gap: 5px;
-  }
-
-  .legend__item {
-    gap: 4px;
+    gap: 6px;
   }
 }
 
-/* 349px 以下（320px 前後）は、「TIME」の文字も省く */
+/* 349px 以下（320px 前後）は、帯の時間を省いて、コマを詰める */
 @media (max-width: 349px) {
-  .strip .strip__time .tp-label {
+  .strip .strip__time {
     display: none;
   }
 
-  /* 下の操作の4つが画面の幅に収まるように、字間とすき間を詰める */
-  .controls {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
-    gap: 5px;
-  }
-
-  .controls .tp-btn {
-    padding: 0 4px;
-    gap: 0.35em;
-    letter-spacing: 0.08em;
+  .strip {
+    justify-content: center;
   }
 }
 
 /* ---- 背の低い横長の画面（横向きのスマートフォン）：左に表示と操作、右に盤 ----
    縦に積んだままだと盤が指先より小さくなるので、盤を右の列に出して、高さいっぱいに使う。
    ゲームとチュートリアルの画面だけ（タイトルも .screen を使うが、並びは title.css が持つ）。 */
-@media (orientation: landscape) and (max-height: 480px) and (min-width: 600px) {
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 540px) {
   .screen:not(.title) {
     max-width: 880px;
     display: grid;
@@ -737,8 +653,18 @@ button.guide--tap:active .guide__sub {
     grid-area: 1 / 1;
   }
 
-  .screen > .guide {
+  .screen > .guide,
+  .screen > .scores {
     grid-area: 2 / 1;
+  }
+
+  .screen > .turn {
+    grid-area: 3 / 1;
+  }
+
+  .screen > .msg {
+    grid-area: 4 / 1;
+    align-self: end;
   }
 
   .screen > .tutorial-actions {
@@ -753,9 +679,21 @@ button.guide--tap:active .guide__sub {
     grid-area: 1 / 2 / -1 / 3;
   }
 
-  /* 盤が縦向きのときより小さいので、取ったコマの並びは1行6つまでにして、てっぺんのコマに届かないようにする */
-  .score__taken {
-    max-width: calc(6 * var(--bead) + 5 * 3px);
+  /* 左の列は幅が狭いので、見出しと点数の文字は画面の幅（vw）でなく、決まった大きさにする */
+  .hud__title {
+    font-size: 18px;
+  }
+
+  .score__label {
+    font-size: 15px;
+  }
+
+  .score__value {
+    font-size: 26px;
+  }
+
+  .turn__pill {
+    font-size: 15px;
   }
 
   /* 左の列は、幅の狭い画面（320px 前後）と同じくらいの幅なので、同じように詰める。
@@ -768,22 +706,16 @@ button.guide--tap:active .guide__sub {
   }
 
   .legend {
-    gap: 5px;
+    gap: 6px;
   }
 
-  .legend__item {
-    gap: 4px;
+  .legend__dot {
+    width: 26px;
+    height: 26px;
   }
 
   .controls {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
-    gap: 5px;
-  }
-
-  .controls .tp-btn {
-    padding: 0 4px;
-    gap: 0.35em;
-    letter-spacing: 0.08em;
+    gap: 10px;
   }
 
   /* チュートリアルの2つのボタンも、左の列の幅に収まるように、余白とすき間を詰める
@@ -796,16 +728,15 @@ button.guide--tap:active .guide__sub {
 
 /* ---- 背の高い画面では、ゆったり置く ---- */
 @media (min-height: 700px) {
-  .hud {
-    min-height: 40px;
-  }
-
   .msg {
-    height: 28px;
+    min-height: 30px;
   }
 
-  .strip {
-    min-height: 38px;
+  /* 背の高い画面では盤の上下が空くので、盤を少し大きく見せる（見本のように盤を主役にする）。
+     transform は押す場所も一緒に大きくするので、タップの位置はずれない。 */
+  .game .stage {
+    transform: scale(1.05);
+    transform-origin: 50% 55%;
   }
 }
 

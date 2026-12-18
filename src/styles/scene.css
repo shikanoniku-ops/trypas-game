@@ -6,84 +6,74 @@
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
-  background: var(--ink);
+  background: radial-gradient(120% 80% at 70% 10%, #f8f2e8 0%, #f2ebdf 55%, #ece3d4 100%);
 }
 
-/* 木の卓：板張りの面を、盤と同じ向きに倒して置く（板は奥へ向かって走る） */
-.scene__table {
-  position: absolute;
-  left: 50%;
-  top: 54%;
-  width: 250vmax;
-  height: 250vmax;
-  transform: translate(-50%, -50%) perspective(1100px) rotateX(36deg) translateZ(-120px) rotate(90deg);
-  background-image: url('../assets/textures/wood-table.webp');
-  background-size: 560px 560px;
-  background-position: center;
-}
-
-/* 上からの灯り：卓の真ん中を、あたたかく照らす */
-.scene__lamp {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 78% 46% at 50% 47%, rgb(255 226 178 / 0.5) 0%, rgb(255 214 160 / 0.2) 45%, transparent 78%);
-  mix-blend-mode: soft-light;
-}
-
-/* 外の街の灯りが、卓の端にごく淡く映る（手番では変わらない） */
-.scene__city {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 62% 36% at -6% 18%, rgb(var(--ice-rgb) / 0.15) 0%, transparent 100%),
-    radial-gradient(ellipse 62% 36% at 106% 84%, rgb(var(--ember-rgb) / 0.13) 0%, transparent 100%);
-}
-
-/* 灯りの中を漂うほこり */
-.scene__motes {
-  position: absolute;
-  inset: 0;
-}
-
-.scene__mote {
+/* 隅の淡い青の丸 */
+.scene__blob {
   position: absolute;
   border-radius: 50%;
-  background: rgb(255 240 214 / 0.75);
-  box-shadow: 0 0 6px rgb(255 214 160 / 0.55);
-  opacity: 0;
-  animation: scene-drift 30s linear infinite;
+  background: var(--sky);
+  opacity: 0.8;
 }
 
-/* まわりを暗く落とす（上の表示と下の操作のあたりは、文字が読めるように少し深く） */
-.scene__shade {
+.scene__blob--tl {
+  left: -70px;
+  top: -70px;
+  width: 150px;
+  height: 150px;
+}
+
+.scene__blob--br {
+  right: -56px;
+  bottom: -56px;
+  width: 116px;
+  height: 116px;
+}
+
+/* 窓の外の木の葉の影（ぼかして、うっすら） */
+.scene__leaves {
+  position: absolute;
+  width: 260px;
+  height: 174px;
+  color: #3b2a18;
+  opacity: 0.11;
+  filter: blur(6px);
+}
+
+.scene__leaves--a {
+  right: -50px;
+  top: -6px;
+  transform: rotate(35deg);
+}
+
+.scene__leaves--b {
+  right: -90px;
+  top: 150px;
+  transform: rotate(62deg) scale(0.8);
+}
+
+/* 窓から差す光の帯 */
+.scene__sun {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgb(var(--ink-rgb) / 0.62) 0%, rgb(var(--ink-rgb) / 0.2) 20%, transparent 34%, transparent 66%, rgb(var(--ink-rgb) / 0.3) 82%, rgb(var(--ink-rgb) / 0.7) 100%),
-    radial-gradient(ellipse 96% 72% at 50% 47%, transparent 36%, rgb(var(--ink-rgb) / 0.5) 78%, rgb(var(--ink-rgb) / 0.88) 100%);
+  background: linear-gradient(115deg, transparent 0 30%, rgb(255 250 238 / 0.55) 38%, transparent 52%, rgb(255 250 238 / 0.35) 60%, transparent 70%);
 }
 
-/* 細かいざらつき（のっぺりさせない） */
+/* 紙の細かい粒（のっぺりさせない） */
 .scene__grain {
   position: absolute;
   inset: 0;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .42  0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 160px 160px;
 }
 
-@keyframes scene-drift {
-  0% { transform: translate3d(0, 0, 0); opacity: 0; }
-  12% { opacity: 0.45; }
-  50% { transform: translate3d(14px, -38px, 0); opacity: 0.2; }
-  88% { opacity: 0.4; }
-  100% { transform: translate3d(-6px, -84px, 0); opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scene__mote {
-    animation: none;
-    opacity: 0.25;
+/* 横に広い画面では、葉の影を右の端へ寄せたまま、少し大きく */
+@media (min-width: 720px) {
+  .scene__leaves {
+    width: 380px;
+    height: 254px;
   }
 }

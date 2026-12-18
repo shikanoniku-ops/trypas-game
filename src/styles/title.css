@@ -1,11 +1,11 @@
 /* ============================================================
-   タイトル画面
-   並び：上（ひとこと・音）→ ロゴと版 → メニュー（main は飾りの盤＋3行／vs・solo は選ぶ行）→ 下（クレジット・ご意見）
+   タイトル画面（見本 04_ceramic の「メニュー」）
+   並び：上（音）→ ロゴ・読み方・ひとこと → メニュー（main は飾りの盤＋3つのボタン／vs・solo は選ぶ板）→ 下（クレジット・ご意見）
    いちばん狭い 375×560 でも、スクロールなしで全部が収まる。飾りの盤は残った高さに合わせて伸び縮みする。
    ============================================================ */
 
 .title {
-  gap: clamp(8px, 1.8vh, 18px);
+  gap: clamp(6px, 1.4vh, 14px);
 }
 
 /* ---- 上 ---- */
@@ -13,42 +13,55 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: flex-end;
   min-height: 44px;
+  margin-bottom: clamp(-34px, -3.4vh, -10px);
+  position: relative;
+  z-index: 2;
 }
 
-.title-top__tag {
-  margin: 0;
-  letter-spacing: 0.3em;
-  text-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.9);
-}
-
-/* ---- ロゴと版 ---- */
+/* ---- ロゴ・読み方・ひとこと ---- */
 .title-brand {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(8px, 1.6vh, 14px);
-  padding-top: clamp(0px, 1.2vh, 14px);
+  padding-top: clamp(4px, 2.6vh, 28px);
 }
 
 .title-brand__logo {
   margin: 0;
-  line-height: 0;
+  line-height: 1;
+  padding-top: 0.5em;
 }
 
-.title-brand__meta {
+.title-brand__kana {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
+  margin: 2px 0 0;
+  font-weight: 800;
+  font-size: clamp(14px, 4.4vw, 17px);
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  color: #141414;
 }
 
-.title-brand__ver {
-  font-size: var(--fs-label);
+.title-brand__kana::before,
+.title-brand__kana::after {
+  content: '';
+  width: clamp(36px, 15vw, 62px);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--navy);
+}
+
+.title-brand__tagline {
+  margin: clamp(8px, 2vh, 20px) 0 0;
+  font-weight: 800;
+  font-size: clamp(16px, 5.4vw, 21px);
   letter-spacing: 0.06em;
-  color: var(--muted);
+  color: #141414;
 }
 
 /* ---- メニューの置き場 ---- */
@@ -65,275 +78,135 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: clamp(8px, 1.6vh, 14px);
+  gap: clamp(8px, 1.6vh, 16px);
 }
 
-/* 下の階層（vs・solo）は、置き場の真ん中に寄せる */
+/* 下の階層（vs・solo）は、置き場の真ん中に寄せる。収まらない高さのときは、その中だけを上下に送る
+   （真ん中寄せを justify-content でなく、最初と最後の行の外側の auto の余白で作るので、はみ出しても上が切れない） */
 .title-pane--sub {
-  justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-/* ---- 飾りの盤（残った高さいっぱい。足りなければ盤が縮む） ---- */
+.title-pane--sub > :first-child {
+  margin-top: auto;
+}
+
+.title-pane--sub > :last-child {
+  margin-bottom: auto;
+}
+
+/* ---- 飾りの盤（残った高さいっぱい。足りなければ盤が縮む）。見本のように少し奥へ倒して置く ---- */
 .title-hero {
-  --table-gap: 0px;
   flex: 1 1 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  /* 映り込みの段（.floor）は盤に 20px 重ねてある。背の低い画面でその段が 0 になっても、
-     下のメニューが盤に重ならないように、同じだけ下を空ける */
-  padding-bottom: 20px;
+  justify-content: center;
   pointer-events: none;
-  /* 盤から卓へ伸びる光の線は、メニューの手前で切る（上と左右は切らない） */
-  clip-path: inset(-2000px -2000px 0 -2000px);
+  perspective: 900px;
 }
 
-/* 盤の左上の空いた角に、縦書きの名前を小さく添える */
-.title-hero__kana {
-  position: absolute;
-  top: 3em;
-  left: 2.5em;
-  writing-mode: vertical-rl;
-  font-family: var(--font-body);
-  font-size: clamp(9px, 3.1em, 11px);
-  font-weight: 500;
-  letter-spacing: 0.5em;
-  line-height: 1;
-  color: rgb(var(--text-rgb) / 0.8);
-  text-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.9);
-  padding-left: 7px;
-  border-left: 1px solid rgb(var(--ice-rgb) / 0.6);
+.title-hero .stage {
+  width: 86%;
+  margin: 0 auto;
+  transform: rotateX(14deg);
+  transform-origin: 50% 80%;
 }
 
-/* 盤が小さいとき（背の低い画面）は、名前がコマに重なるので出さない */
-@container (max-height: 230px) {
-  .title-hero__kana {
-    display: none;
-  }
-}
-
-/* ---- メニューの行（盤から卓へ伸びる光の線より手前に置く） ---- */
+/* ---- メニューのボタン ---- */
 .title-menu {
   position: relative;
   z-index: 2;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: clamp(6px, 1.2vh, 10px);
+  gap: clamp(10px, 1.8vh, 16px);
+  padding: 0 clamp(0px, 2vw, 12px);
 }
 
-.title-item {
-  --c: 9px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: clamp(50px, 8.4vh, 62px);
-  padding: 0 14px 0 16px;
-  text-align: left;
-  color: var(--text);
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: filter 0.15s ease, transform 0.08s ease;
+.title-menu .tp-btn--lg {
+  min-height: clamp(50px, 7.4vh, 62px);
+  font-size: clamp(20px, 6.6vw, 26px);
 }
 
-.title-item__icon {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--hairline);
-  border-radius: 50%;
-  color: rgb(var(--text-rgb) / 0.85);
-  background: rgb(var(--ink-rgb) / 0.5);
+.title-menu__sub {
+  min-height: clamp(46px, 6.6vh, 56px);
+  font-size: clamp(18px, 5.8vw, 22px);
 }
 
-.title-item__text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.title-item__label {
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: var(--track-wide);
-  line-height: 1.1;
-}
-
-.title-item__caption {
-  font-family: var(--font-body);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
-  color: var(--muted);
-}
-
-.title-item__go {
-  color: var(--muted);
-  transition: transform 0.2s var(--ease-out), color 0.2s ease;
-}
-
-/* その画面でいちばん押してほしい1行 */
-.title-item--lead {
-  --edge: rgb(var(--ice-rgb) / 0.7);
-  --fill: linear-gradient(180deg, rgb(var(--ice-rgb) / 0.14) 0%, rgb(var(--ice-rgb) / 0.04) 100%), var(--plate);
-}
-
-.title-item--lead .title-item__label,
-.title-item--lead .title-item__go {
-  color: var(--ice);
-}
-
-.title-item--lead .title-item__icon {
-  border-color: rgb(var(--ice-rgb) / 0.55);
-  color: var(--ice);
-  background: rgb(var(--ice-rgb) / 0.08);
-}
-
-@media (hover: hover) {
-  .title-item:hover,
-  .title-level:hover {
-    filter: brightness(1.22);
-  }
-
-  .title-item:hover .title-item__go {
-    transform: translateX(3px);
-    color: var(--text);
-  }
-
-  .title-item--lead:hover .title-item__go {
-    color: var(--ice);
-  }
-}
-
-.title-item:active,
-.title-level:active {
-  transform: translateY(1px);
-  filter: brightness(0.92);
-}
-
-/* ---- 下の階層の見出し ---- */
+/* ---- 下の階層の見出し・板 ---- */
 .title-head {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding-bottom: clamp(4px, 1vh, 10px);
-  text-align: center;
+  margin: 0 0 4px;
 }
 
-.title-head__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 500;
-  letter-spacing: 0.24em;
-  line-height: 1.1;
-  /* 字間の分だけ右に寄って見えるのを戻す */
-  padding-left: 0.24em;
-  color: var(--text);
-}
-
-.title-head__sub {
-  margin: 0;
-  letter-spacing: 0.26em;
-}
-
-/* ---- CPU の強さ ---- */
 .title-group {
-  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding: 14px 14px 16px;
 }
 
 .title-group__label {
-  display: flex;
-  align-items: center;
-  gap: 9px;
   margin: 0;
-  color: var(--ice);
-}
-
-.title-group__label::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, rgb(var(--ice-rgb) / 0.4), transparent);
-}
-
-.title-group__mark {
-  width: 6px;
-  height: 6px;
-  background: var(--ice);
-  transform: rotate(45deg);
-  box-shadow: 0 0 8px rgb(var(--ice-rgb) / 0.8);
+  font-size: var(--fs-lead);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--navy);
+  text-align: center;
 }
 
 .title-levels {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 
 .title-level {
-  --c: 8px;
+  min-height: 62px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: clamp(68px, 11vh, 84px);
-  padding: 8px 4px;
-  color: var(--text);
+  padding: 6px 4px;
+  border: 1px solid #fff;
+  border-radius: 16px;
+  background: var(--plate-raised);
+  box-shadow: inset 0 2px 0 #fff, 0 4px 0 #ddd2c0, 0 8px 12px rgb(var(--shadow-rgb) / 0.14);
+  font-family: var(--font-body);
+  color: var(--navy);
   cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: filter 0.15s ease, transform 0.08s ease;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
-/* 強さのしるし（3本のうち、点いている本数） */
+.title-level:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 #fff, 0 1px 0 #ddd2c0, 0 4px 8px rgb(var(--shadow-rgb) / 0.12);
+}
+
 .title-level__pips {
   display: flex;
-  gap: 3px;
+  gap: 4px;
 }
 
 .title-level__pips i {
-  width: 12px;
-  height: 3px;
-  background: rgb(var(--text-rgb) / 0.16);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgb(var(--navy-rgb) / 0.16);
 }
 
 .title-level__pips i.is-on {
   background: var(--ice);
-  box-shadow: 0 0 6px rgb(var(--ice-rgb) / 0.7);
 }
 
 .title-level__name {
-  font-family: var(--font-display);
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  line-height: 1.1;
-}
-
-/* 強さのひとこと（かんたん・ふつう・むずかしい） */
-.title-level__sub {
-  font-family: var(--font-body);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  line-height: 1.1;
-  color: var(--muted);
+  font-size: var(--fs-body);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 /* ---- 下 ---- */
@@ -343,16 +216,24 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
+  min-height: 40px;
 }
 
 .title-foot__credit {
   margin: 0;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
 }
 
-.title-foot__credit span {
-  text-transform: none;
-  color: rgb(var(--ice-rgb) / 0.75);
+.title-foot__credit span:first-child {
+  color: var(--navy);
+}
+
+.title-foot__ver {
+  margin-left: 10px;
+  font-variant-numeric: tabular-nums;
 }
 
 .title-foot .tp-btn {
@@ -360,50 +241,32 @@
   padding: 0 4px 0 8px;
 }
 
-/* ---- 背の低い画面 ----
-   下の階層（相手を選ぶ・ひとりで遊ぶ）が収まらないときは、その中だけを上下に送れるようにする
-   （上のロゴと下のクレジットは画面に残す）。収まるときは真ん中のまま。
-   はみ出すときに真ん中へ寄せると、上にはみ出た分へ戻れないので、そのときは上から並べる。
-   justify-content の safe center は、flex の並びで safe を無視するブラウザがあり、
-   そこでは真ん中寄せのままになる。どのブラウザでも同じになるように、上から並べておいて、
-   最初と最後の行の外側の余白（auto）で真ん中へ寄せる（余りが無いときは、auto は 0 になる）。 */
-@media (max-height: 520px) {
-  .title-pane--sub {
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    justify-content: flex-start;
-  }
-
-  .title-pane--sub > :first-child {
-    margin-top: auto;
-  }
-
-  .title-pane--sub > :last-child {
-    margin-bottom: auto;
+/* ---- 背の低い画面：ひとことを省いて、メニューに高さを回す ---- */
+@media (max-height: 620px) {
+  .title-brand__tagline {
+    display: none;
   }
 }
 
 /* ---- 横向きのスマートフォンなど、とても背の低い画面 ----
-   飾りの盤は出さず、ロゴを小さくして版と横に並べ、メニューを先に見せる。 */
+   飾りの盤は出さず、ロゴを小さくして、メニューを先に見せる。 */
 @media (max-height: 440px) {
   .title-hero {
     display: none;
   }
 
   .title-brand {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px 16px;
     padding-top: 0;
   }
 
   .title-brand__logo .tp-logo {
-    max-width: 220px;
+    --logo-w: 200px !important;
   }
 
   .title-pane {
     overflow-y: auto;
     overscroll-behavior: contain;
+    justify-content: center;
   }
 }
+

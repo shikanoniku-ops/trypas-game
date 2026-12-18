@@ -14,18 +14,18 @@ const DEG = Math.PI / 180;
 
 /** 見え方の設定。ここを変えると盤全体の傾きと奥行きが変わる。 */
 export const VIEW = {
-    tilt: 36,        // 盤を奥へ倒す角度（0 = 真上から）
-    distance: 380,   // 目の距離。小さいほど遠近が強い
+    tilt: 16,        // 盤を奥へ倒す角度（0 = 真上から）。陶器の版は正面に近く、手前の厚みが少し見える角度
+    distance: 900,   // 目の距離。小さいほど遠近が強い
     rowScale: 0.866, // 行の間隔（正三角形の並びにする）
     pivot: 58,       // 傾きの軸にする y（SPOT_COORDINATES の単位）
 };
 
 /** 盤の形（盤の上の単位） */
 export const SHAPE = {
-    slabRadius: 13.2,   // 角のコマ置きの中心から盤のふちまで
-    slabDepth: 5.2,     // 盤の厚み
-    socketRadius: 7.6,  // コマ置きの半径
-    pieceRadius: 6.9,   // コマの半径
+    slabRadius: 14.6,   // 角のコマ置きの中心から盤のふちまで
+    slabDepth: 4.2,     // 盤の厚み
+    socketRadius: 7.9,  // コマ置きの半径
+    pieceRadius: 7.3,   // コマの半径
     headroom: 7,        // 持ち上げたコマのための上の余白
 };
 

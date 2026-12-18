@@ -1,13 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import GameBoard from './GameBoard';
-import BoardReflection from './board/BoardReflection';
 import { BOARD_ASPECT } from './board/projection';
 import ScoreBoard from './ScoreBoard';
 import Legend from './Legend';
 import RulesModal from './RulesModal';
 import Button from './ui/Button';
 import Pill from './ui/Pill';
-import Logo from './ui/Logo';
 import Icon from './ui/Icon';
 import Digits from './ui/Digits';
 import PresenceDiv from './ui/PresenceDiv';
@@ -96,21 +94,27 @@ const GameScreen = ({
     const isCPUMode = gameMode.startsWith('CPU_');
     const isSoloMode = gameMode === 'SOLO';
 
-    // 右上の札：準備中／リプレイ中／ソロ／手番の名前
+    // 見出し：遊び方の名前
+    const CPU_LEVEL_NAME = { CPU_EASY: 'かんたん', CPU_NORMAL: 'ふつう', CPU_HARD: 'むずかしい' };
+    const modeTitle = isSoloMode ? 'ひとりで遊ぶ' : isCPUMode ? `CPU戦・${CPU_LEVEL_NAME[gameMode] ?? ''}` : 'ふたりで対戦';
+
+    // 手番の札：準備中／リプレイ中／終局／手番の名前
     const statusLabel =
         phase === 'REMOVING'
-            ? 'SETUP'
+            ? '最初の1個を取る'
             : isReplaying
-              ? 'REPLAY'
-              : isSoloMode
-                ? 'SOLO PLAY'
-                : turn === 1
-                  ? isCPUMode
-                      ? 'YOU'
-                      : 'P1'
-                  : isCPUMode
-                    ? 'CPU'
-                    : 'P2';
+              ? 'リプレイ'
+              : phase === 'GAME_OVER'
+                ? 'おしまい'
+                : isSoloMode
+                  ? 'あなたの番'
+                  : turn === 1
+                    ? isCPUMode
+                        ? 'YOU の番'
+                        : 'P1 の番'
+                    : isCPUMode
+                      ? 'CPU の番'
+                      : 'P2 の番';
 
     // 知らせの1行：終局の理由 → 直前の出来事 → ソロの最初の案内
     const isResult = phase === 'GAME_OVER' || (isReplaying && Boolean(gameOverReason));
@@ -129,57 +133,34 @@ const GameScreen = ({
     const hint = showOverview ? getGameHint() : null;
 
     return (
-        <div className="screen">
-            {/* 上：ロゴと、いまの状態の札 */}
+        <div className="screen game">
+            {/* 上：遊び方の名前と、ルール・音のボタン */}
             <header className="hud">
-                <Logo width="clamp(92px, 28vw, 132px)" />
-                <Pill tone={phase === 'REMOVING' ? 'setup' : undefined}>{statusLabel}</Pill>
+                <Button icon="book" iconSize={18} onClick={onOpenRules} aria-label="遊び方を見る" />
+                <h2 className="tp-heading hud__title">{modeTitle}</h2>
+                <Button
+                    icon={isMuted ? 'volumeOff' : 'volumeOn'}
+                    onClick={onToggleAudio}
+                    aria-label={isMuted ? '音楽をONにする' : '音楽をOFFにする'}
+                    aria-pressed={!isMuted}
+                />
             </header>
 
-            {/* 盤まわり：知らせの1行・スコア・盤・床の映り込み */}
+            {/* 点数と、手番の札 */}
+            <ScoreBoard
+                scores={isReplaying ? replayScores : scores}
+                turn={isReplaying ? replayTurn : turn}
+                gameMode={gameMode}
+                taken={taken}
+            />
+            <div className="turn">
+                <Pill className="turn__pill" tone={phase === 'REMOVING' ? 'setup' : undefined} dot={false}>
+                    {statusLabel}
+                </Pill>
+            </div>
+
+            {/* 盤 */}
             <div className="table" style={{ '--board-aspect': BOARD_ASPECT }}>
-                <div className="msg" aria-live="polite">
-                    <AnimatePresence mode="wait">
-                        {(isResult || statusText) && (
-                            <motion.p
-                                key={isResult ? 'result' : statusText}
-                                className="msg__in"
-                                initial={{ opacity: 0, x: -8 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: 6 }}
-                                transition={{ duration: 0.2 }}
-                            >
-                                {isResult ? (
-                                    <Icon name="trophy" size={16} className="msg__icon" />
-                                ) : (
-                                    <span className="msg__mark" aria-hidden="true" />
-                                )}
-                                <span>{statusText}</span>
-                            </motion.p>
-                        )}
-                        {showSetupPrompt && (
-                            <motion.p
-                                key="setup"
-                                className="msg__in msg__in--setup"
-                                initial={{ opacity: 0, x: -8 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: 6 }}
-                                transition={{ duration: 0.2 }}
-                            >
-                                <span className="msg__mark" aria-hidden="true" />
-                                <span>赤コマ以外を一つ選択してください</span>
-                            </motion.p>
-                        )}
-                    </AnimatePresence>
-                </div>
-
-                <ScoreBoard
-                    scores={isReplaying ? replayScores : scores}
-                    turn={isReplaying ? replayTurn : turn}
-                    gameMode={gameMode}
-                    taken={taken}
-                />
-
                 <div className="stage">
                     <GameBoard
                         board={board}
@@ -191,8 +172,36 @@ const GameScreen = ({
                         <TrypasFlash show={showTrypas} />
                     </GameBoard>
                 </div>
+            </div>
 
-                <BoardReflection board={board} />
+            {/* 知らせの1行（何も無いときは、操作の案内） */}
+            <div className="msg" aria-live="polite">
+                <AnimatePresence mode="wait">
+                    {isResult || statusText ? (
+                        <motion.p
+                            key={isResult ? 'result' : statusText}
+                            className={`msg__in ${isResult ? 'msg__in--result' : ''}`.trim()}
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            {isResult && <Icon name="trophy" size={16} className="msg__icon" />}
+                            <span>{statusText}</span>
+                        </motion.p>
+                    ) : (
+                        <motion.p
+                            key={showSetupPrompt ? 'setup' : 'hint'}
+                            className={`msg__in msg__in--hint ${showSetupPrompt ? 'msg__in--setup' : ''}`.trim()}
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            <span>{showSetupPrompt || phase === 'REMOVING' ? '赤以外のコマを1つ取る' : 'コマを選んで、空いた穴へ'}</span>
+                        </motion.p>
+                    )}
+                </AnimatePresence>
             </div>
 
             {/* 下：そのときの1段（時間と配点／盤面の確認／リプレイ）と、いつもの操作 */}
@@ -243,7 +252,6 @@ const GameScreen = ({
                         >
                             {showTimer && (
                                 <div className="strip__time" role="timer" aria-label="経過時間">
-                                    <span className="tp-label">TIME</span>
                                     <Digits className="timer" value={phase === 'REMOVING' ? '00:00' : formatTime(elapsedTime)} />
                                 </div>
                             )}
@@ -253,21 +261,10 @@ const GameScreen = ({
                 </AnimatePresence>
 
                 <nav className="controls" aria-label="ゲームの操作">
-                    <Button icon="home" iconSize={16} onClick={onBackToTitle}>
-                        TITLE
+                    <Button onClick={onBackToTitle}>メニュー</Button>
+                    <Button onClick={onReset}>
+                        やり直す
                     </Button>
-                    <Button className="controls__reset" icon="reset" iconSize={16} onClick={onReset}>
-                        RESET
-                    </Button>
-                    <Button icon="book" iconSize={16} onClick={onOpenRules}>
-                        RULES
-                    </Button>
-                    <Button
-                        icon={isMuted ? 'volumeOff' : 'volumeOn'}
-                        onClick={onToggleAudio}
-                        aria-label={isMuted ? '音楽をONにする' : '音楽をOFFにする'}
-                        aria-pressed={!isMuted}
-                    />
                 </nav>
             </div>
 
