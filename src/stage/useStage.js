@@ -18,6 +18,14 @@ export const useStageReady = () =>
         () => false,
     );
 
+/** メニューからゲームへ、3D のカメラが移っている最中か（その間は、盤を押せなくする） */
+export const useStageSettling = () =>
+    useSyncExternalStore(
+        stageStore.subscribe,
+        () => stageStore.get().settling,
+        () => false,
+    );
+
 /**
  * 盤の形（箱の縦横比・コマ置きの位置など）。
  *   view … 'game'（ゲーム・チュートリアル）／'menu'（メニューの飾りの盤）

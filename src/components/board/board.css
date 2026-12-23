@@ -221,6 +221,11 @@
   --piece-ratio: 0.77;
 }
 
+/* 3D の絵が出るまでのあいだ（読み込み中）：斜めから見た位置に、平面のコマを少し小さく置いておく */
+.board.is-waiting {
+  --piece-ratio: 0.68;
+}
+
 /* 盤に落ちる影（チップの真下） */
 .board-piece__shadow {
   position: absolute;

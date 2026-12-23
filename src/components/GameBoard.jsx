@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, useIsPresent } from 'framer-motion';
 import { PIECE_SCORES } from '../constants/colors';
 import { useBoardPieces } from '../hooks/useBoardPieces';
-import { useBoardGeometry, useStageBoard } from '../stage/useStage';
+import { useBoardGeometry, useStageBoard, useStageReady, useStageSettling } from '../stage/useStage';
 import Piece from './Piece';
 import PresenceDiv from './ui/PresenceDiv';
 import BoardSurface from './board/BoardSurface';
@@ -193,6 +193,13 @@ const GameBoard = ({
     const geo = useBoardGeometry(view);
     const SPOTS = geo.spots;
     const is3d = geo.is3d;
+    // 3D の絵が出るまで（読み込み中・WebGL を失っているあいだ）は、同じ位置に、平面のコマと目印を描いておく。
+    // 絵が見えないのに押せる、という時間を作らないため。
+    const stageReady = useStageReady();
+    const waiting = is3d && !stageReady;
+    const drawFlat = !is3d || waiting;
+    // メニューからゲームへ、3D のカメラが移っている最中は、絵と押せる場所がずれるので、盤を押せなくする
+    const settling = useStageSettling() && is3d && stageReady;
 
     // 動かせる先のボタンは、押すと消える。キーボードで押したときにフォーカスが行き場を失わないように、
     // そのボタンにフォーカスがあったときは、着いたコマへ移す。
@@ -252,7 +259,10 @@ const GameBoard = ({
         <div className="board-fit">
             <div
                 ref={boardRef}
-                className={['board', is3d ? 'board--3d' : 'board--flat', isSetup ? 'is-setup' : ''].filter(Boolean).join(' ')}
+                className={['board', is3d ? 'board--3d' : 'board--flat', waiting ? 'is-waiting' : '', isSetup ? 'is-setup' : '']
+                    .filter(Boolean)
+                    .join(' ')}
+                inert={settling}
                 style={{
                     '--board-aspect': geo.aspect,
                     '--piece-size': `${geo.pieceSize}%`,
@@ -263,7 +273,7 @@ const GameBoard = ({
                 {!is3d && <BoardSurface />}
 
                 {/* 盤の上に描く目印（選んだコマ・動かせる先・道すじ）。コマより下。3D のときは WebGL が描く */}
-                {!is3d && (
+                {drawFlat && (
                     <svg
                         className="board__marks"
                         viewBox={`0 0 ${geo.frame.width} ${geo.frame.height}`}
@@ -331,7 +341,7 @@ const GameBoard = ({
                                 piece={piece}
                                 at={SPOTS[piece.spot]}
                                 event={event}
-                                drawn={!is3d}
+                                drawn={drawFlat}
                                 isSelected={selectedSpot === piece.spot}
                                 isGuided={highlightSpots.includes(piece.spot)}
                                 isTake={takeSpots.includes(piece.spot)}
@@ -365,7 +375,7 @@ const GameBoard = ({
                             data-color={taken.color}
                             style={{ left: `${SPOTS[taken.spot].left}%`, top: `${SPOTS[taken.spot].top}%` }}
                         >
-                            {!is3d && <span className="board-fx__ring" />}
+                            {drawFlat && <span className="board-fx__ring" />}
                             <span className="board-fx__score">+{PIECE_SCORES[taken.color]}</span>
                         </span>
                     )}

@@ -7,6 +7,7 @@
  *
  *   mode  … '3d'（WebGL で立体に描く）／'flat'（WebGL が使えない機種の、平面の盤）
  *   ready … 3D の絵が出せる状態か（読み込みが終わるまで・WebGL を失っているあいだは false）
+ *   settling … メニューからゲームへ、カメラが移っている最中か（絵と押せる場所がずれるので、盤を押せなくする）
  *   owner … いま舞台を使っている盤のしるし（盤は画面に1つ。切り替えの途中だけ、前の盤が残る）
  *   slot  … その盤の箱（HTML の要素）。3D のカメラをこの箱に合わせる
  *   view  … 'menu'（メニューの飾りの盤）／'game'（ゲーム・チュートリアルの盤）
@@ -14,11 +15,14 @@
  *   tone  … 手番の色 'ice'（先手）／'ember'（後手）
  */
 
-/** WebGL2 が使えるかを、小さなキャンバスで確かめる（確かめたあとは手放す） */
+/**
+ * WebGL2 が使えるかを、小さなキャンバスで確かめる（確かめたあとは手放す）。
+ * GPU が使えず、ソフトウェアで描くことになる機種は「使えない」に数える（立体の絵は重すぎるので、平面の盤にする）。
+ */
 function canUseWebGL() {
     try {
         const canvas = document.createElement('canvas');
-        const gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false });
+        const gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
         if (!gl) return false;
         gl.getExtension('WEBGL_lose_context')?.loseContext();
         return true;
@@ -39,6 +43,7 @@ function initialMode() {
 let state = {
     mode: initialMode(),
     ready: false,
+    settling: false,
     owner: null,
     slot: null,
     view: 'menu',
@@ -48,6 +53,7 @@ let state = {
 };
 
 const listeners = new Set();
+let settleTimer = 0;
 
 function set(patch) {
     state = { ...state, ...patch };
@@ -68,7 +74,14 @@ export const stageStore = {
 
     /** 3D の側から：立体をあきらめて、平面の盤に切り替える（WebGL が使えない・途中で失って戻らない） */
     fallBackToFlat() {
-        if (state.mode !== 'flat') set({ mode: 'flat', ready: false });
+        if (state.mode !== 'flat') set({ mode: 'flat', ready: false, settling: false });
+    },
+
+    /** 3D の側から：カメラが移っている最中か。万一戻し忘れても、2.5 秒で必ず戻す */
+    setSettling(settling) {
+        window.clearTimeout(settleTimer);
+        if (settling) settleTimer = window.setTimeout(() => stageStore.setSettling(false), 2500);
+        if (state.settling !== settling) set({ settling });
     },
 
     /** 盤の側から：舞台を使い始める */

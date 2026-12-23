@@ -1,6 +1,6 @@
 import GameBoard from './GameBoard';
 import Logo from './ui/Logo';
-import { useBoardGeometry } from '../stage/useStage';
+import { useBoardGeometry, useStageReady } from '../stage/useStage';
 
 // タイトルに飾る盤（押せない飾り。各色3個ずつの、決まった並び。見本 preview_menu と同じ）
 const HERO_BOARD = [
@@ -23,6 +23,7 @@ const noop = () => {};
 const TitleHero = ({ compact = false }) => {
     const geo = useBoardGeometry('menu');
     const is3d = geo.is3d;
+    const ready = useStageReady();
     const anchors = geo.anchors;
 
     const board = (
@@ -48,9 +49,10 @@ const TitleHero = ({ compact = false }) => {
         <div className={`title-hero title-hero--3d ${compact ? 'is-compact' : ''}`.trim()}>
             <div className="title-hero__fit" style={{ '--board-aspect': geo.aspect }}>
                 <div className="title-hero__box">
-                    {/* ロゴの絵は WebGL が描く。ここは読み上げ用（同じ位置に、見えない見出しを置く） */}
+                    {/* ロゴの絵は WebGL が描く。ここは読み上げ用（同じ位置に、見えない見出しを置く）。
+                        3D の絵が出るまで（読み込み中）は、同じ位置にロゴの画像を出しておく */}
                     <h1
-                        className="title-hero__logo"
+                        className={`title-hero__logo ${ready ? '' : 'is-waiting'}`.trim()}
                         style={{
                             top: `${anchors.logo.top}%`,
                             left: `${anchors.logo.left}%`,
@@ -58,7 +60,7 @@ const TitleHero = ({ compact = false }) => {
                             height: `${anchors.logo.bottom - anchors.logo.top}%`,
                         }}
                     >
-                        <span role="img" aria-label="TRYPAS" />
+                        {ready ? <span role="img" aria-label="TRYPAS" /> : <Logo width="100%" />}
                     </h1>
                     {/* ロゴの下から三角の光の上までの空きに、読み方とひとことを置く */}
                     <div

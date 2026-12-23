@@ -55,6 +55,17 @@
   height: 100%;
 }
 
+/* 3D の絵が出るまでのあいだの、ロゴの画像（箱の中に収める） */
+.title-hero--3d .title-hero__logo.is-waiting {
+  display: grid;
+  place-items: center;
+}
+
+.title-hero--3d .title-hero__logo.is-waiting .tp-logo {
+  width: 100%;
+  height: auto;
+}
+
 .title-hero__words {
   position: absolute;
   left: 0;
@@ -292,6 +303,8 @@
   letter-spacing: 0.06em;
   color: var(--muted);
   text-shadow: var(--text-on-scene);
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .title-foot__credit span:first-child {
@@ -299,14 +312,16 @@
 }
 
 .title-foot__ver {
-  margin-left: 10px;
+  margin-left: clamp(4px, 2vw, 10px);
   font-variant-numeric: tabular-nums;
 }
 
 .title-foot__actions {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: clamp(2px, 1.5vw, 8px);
+  white-space: nowrap;
 }
 
 .title-foot .tp-btn {
@@ -365,5 +380,23 @@
   .title-menu .tp-btn--lg,
   .title-menu__sub {
     min-height: 46px;
+  }
+
+  /* 下の階層（相手を選ぶ）が、送らずに収まるように、板の余白を詰める */
+  .title-pane {
+    gap: 6px;
+  }
+
+  .title-group {
+    gap: 6px;
+    padding: 7px 12px 9px;
+  }
+
+  .title-level {
+    min-height: 48px;
+  }
+
+  .title-pane .tp-btn--quiet {
+    min-height: 44px;
   }
 }

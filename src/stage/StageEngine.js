@@ -151,27 +151,54 @@ export class StageEngine {
         this.frameTimes = [];
         this.edgeTone = EDGE_TONES.ice.clone();
 
-        this.onVisibility = () => this.updateRunning();
+        this.started = false; // 最初の1枚を描き終えたか
+        this.baseSamples = []; // 何も描かなかったフレームの間隔（その端末の画面の更新の間隔を知るため）
+        this.baseDt = 0;
+        this.renderedLast = false;
+        this.settlingSent = false;
+
+        this.onVisibility = () => {
+            this.updateRunning();
+            // 隠れているあいだに WebGL を失っていたら、表に戻ってから待ち時間を数える
+            if (!document.hidden && this.contextLost) this.armLostTimer();
+        };
         this.onReducedChange = (e) => {
             this.reduced = e.matches;
+            if (this.reduced) {
+                // 進行中の動きは、終わりの形へ飛ばす
+                this.finishTweens();
+                this.transition = null;
+            }
             this.dirty = true;
         };
         this.onContextLost = (e) => {
             e.preventDefault();
             this.contextLost = true;
             stageStore.setReady(false);
-            // しばらく待っても戻らなければ、平面の盤に切り替える
-            this.lostTimer = window.setTimeout(() => {
-                if (this.contextLost) stageStore.fallBackToFlat();
-            }, 4000);
+            // 画面を隠しているあいだ（ほかのアプリへ切り替えた など）は、ブラウザが WebGL を手放すことがある。
+            // その間は数えず、表に戻ってから数える。
+            if (!document.hidden) this.armLostTimer();
         };
         this.onContextRestored = () => {
             window.clearTimeout(this.lostTimer);
+            this.lostTimer = 0;
             this.contextLost = false;
             this.dirty = true;
             this.size = { w: 0, h: 0, dpr: 0 };
-            if (stageStore.get().mode === '3d') stageStore.setReady(true);
+            // まわりからの明かり（焼き込んだ絵）は、WebGL を失うと中身が消える。焼き直す
+            if (this.scene && this.sky) this.bakeEnvironment();
+            if (this.started && stageStore.get().mode === '3d') stageStore.setReady(true);
         };
+        document.addEventListener('visibilitychange', this.onVisibility);
+        this.reducedQuery?.addEventListener?.('change', this.onReducedChange);
+    }
+
+    /** WebGL を失ってから、しばらく待っても戻らなければ、平面の盤に切り替える */
+    armLostTimer() {
+        window.clearTimeout(this.lostTimer);
+        this.lostTimer = window.setTimeout(() => {
+            if (this.contextLost && !document.hidden) stageStore.fallBackToFlat();
+        }, 4000);
     }
 
     /** 読み込んで、描き始める。WebGL が使えない・読み込めないときは例外を投げる */
@@ -216,9 +243,6 @@ export class StageEngine {
         if (this.disposed) return;
         mark('材質の準備');
 
-        document.addEventListener('visibilitychange', this.onVisibility);
-        this.reducedQuery?.addEventListener?.('change', this.onReducedChange);
-
         // 最初の1枚を描いてから「描ける」と知らせる（材質の準備で、最初の1枚だけ時間がかかる）
         this.sync();
         this.update(0);
@@ -227,7 +251,9 @@ export class StageEngine {
         // 確かめ用：立ち上がりにかかった時間（開発のときだけ出す）
         if (import.meta.env.DEV) console.info(`[stage] ${marks.join(' / ')}`);
         this.timings = marks;
-        stageStore.setReady(true);
+        this.started = true;
+        // 読み込みの途中で WebGL を失っていたら、戻ったとき（onContextRestored）に知らせる
+        if (!this.contextLost && stageStore.get().mode === '3d') stageStore.setReady(true);
         this.updateRunning();
     }
 
@@ -244,27 +270,9 @@ export class StageEngine {
         scene.backgroundIntensity = 0.55;
 
         // まわりからの明かり：空（明るさ 0.55）と、3つの面の明かり（光る板）を、1枚の全周の絵に焼く
-        const lightRoom = new Scene();
-        lightRoom.background = sky;
-        lightRoom.backgroundIntensity = 0.55;
-        const panelGeometry = new PlaneGeometry(1, 1);
-        const panelMaterials = [];
-        for (const def of LIGHT_PANELS) {
-            const material = new MeshBasicMaterial({ side: DoubleSide, toneMapped: false });
-            material.color.set(def.color).multiplyScalar(def.intensity * PANEL_GAIN);
-            panelMaterials.push(material);
-            const panel = new Mesh(panelGeometry, material);
-            panel.scale.set(def.size, def.size, 1);
-            panel.position.set(...def.position);
-            panel.lookAt(0, 0, 0);
-            lightRoom.add(panel);
-        }
-        const pmrem = new PMREMGenerator(this.renderer);
-        scene.environment = pmrem.fromScene(lightRoom, 0, 0.1, 200).texture;
+        this.sky = sky;
+        this.bakeEnvironment();
         scene.environmentIntensity = 1;
-        pmrem.dispose();
-        panelGeometry.dispose();
-        panelMaterials.forEach((m) => m.dispose());
 
         // 点の明かり（同じ位置・同じ色）。床の六角や盤のふちに、琥珀・水色・桃色の光が落ちる
         const pointGain = this.pointGainOverride ?? POINT_GAIN;
@@ -358,9 +366,45 @@ export class StageEngine {
     }
 
     /** 画質の段に合わせて、描く経路（にじみの有無）を作り直す */
+    /** まわりからの明かりを焼く（はじめと、WebGL を失って戻ったとき） */
+    bakeEnvironment() {
+        const lightRoom = new Scene();
+        lightRoom.background = this.sky;
+        lightRoom.backgroundIntensity = 0.55;
+        const panelGeometry = new PlaneGeometry(1, 1);
+        const panelMaterials = [];
+        for (const def of LIGHT_PANELS) {
+            const material = new MeshBasicMaterial({ side: DoubleSide, toneMapped: false });
+            material.color.set(def.color).multiplyScalar(def.intensity * PANEL_GAIN);
+            panelMaterials.push(material);
+            const panel = new Mesh(panelGeometry, material);
+            panel.scale.set(def.size, def.size, 1);
+            panel.position.set(...def.position);
+            panel.lookAt(0, 0, 0);
+            lightRoom.add(panel);
+        }
+        const pmrem = new PMREMGenerator(this.renderer);
+        const baked = pmrem.fromScene(lightRoom, 0, 0.1, 200);
+        this.envTarget?.dispose();
+        this.envTarget = baked;
+        this.scene.environment = baked.texture;
+        pmrem.dispose();
+        panelGeometry.dispose();
+        panelMaterials.forEach((m) => m.dispose());
+        this.dirty = true;
+    }
+
+    /** にじみの道具を片づける（EffectComposer.dispose は、足した段を片づけないので、ここで片づける） */
+    disposePipeline() {
+        this.composer?.passes.forEach((pass) => pass.dispose?.());
+        this.composer?.dispose();
+        this.composer = null;
+        this.bloomPass = null;
+    }
+
     buildPipeline() {
         const tier = TIERS[this.tier];
-        this.composer?.dispose();
+        this.disposePipeline();
         this.composer = null;
         this.bloomPass = null;
         if (tier.bloom) {
@@ -412,23 +456,39 @@ export class StageEngine {
         this.sync();
         const active = this.update(dt);
 
+        // 前のフレームで何も描かなかったときの間隔は、その端末の画面の更新の間隔そのもの（基準にする）
+        if (!this.renderedLast && rawDt > 4 && rawDt < 100 && this.baseSamples.length < 60) {
+            this.baseSamples.push(rawDt);
+            if (this.baseSamples.length >= 10 && this.baseSamples.length % 10 === 0) {
+                const sorted = [...this.baseSamples].sort((a, b) => a - b);
+                this.baseDt = sorted[Math.floor(sorted.length * 0.3)];
+            }
+        }
+
         // 動きが無いときは描かない。飾りのゆっくりした動きだけのときは、1フレームおきに描く
         const ambient = this.hasAmbient();
-        if (this.dirty || active || (ambient && this.frame % 2 === 0)) {
+        const draw = this.dirty || active || (ambient && this.frame % 2 === 0);
+        if (draw) {
             this.render();
             this.dirty = false;
-            if (active) this.watchSpeed(rawDt);
+            if (active && this.renderedLast) this.watchSpeed(rawDt);
         }
+        this.renderedLast = draw;
     }
 
-    /** 動きの最中の1フレームの時間を見て、遅ければ画質の段を下げる */
+    /**
+     * 動きの最中の1フレームの時間を見て、遅ければ画質の段を下げる。
+     * 省電力の設定などで、画面の更新そのものが1秒に30回へ絞られている端末は「遅い」に数えない
+     * （その端末の更新の間隔の 1.6 倍を超えたときだけ下げる）。
+     */
     watchSpeed(ms) {
         if (this.forcedTier || !TIER_DOWN[this.tier] || ms <= 0 || ms > 200) return;
         this.frameTimes.push(ms);
         if (this.frameTimes.length < 50) return;
         const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length;
         this.frameTimes.length = 0;
-        if (avg > 27) this.setTier(TIER_DOWN[this.tier]);
+        const limit = Math.max(27, this.baseDt * 1.6);
+        if (avg > limit) this.setTier(TIER_DOWN[this.tier]);
     }
 
     hasAmbient() {
@@ -457,6 +517,8 @@ export class StageEngine {
                         t: 0,
                         dur: this.reduced ? 0 : viewChanged ? VIEW_TIME : 0.3,
                         from: this.applied,
+                        // カメラが大きく移るあいだは、絵と押せる場所がずれるので、盤を押せなくする
+                        settle: viewChanged && !this.reduced,
                     };
                 }
             }
@@ -763,6 +825,8 @@ export class StageEngine {
             m.takes.push(this.placeMark('mark_take', spot, ringY));
         }
         for (const spot of guideSpots) {
+            // 動かせる先として、もう輪を置いた所には重ねない（チュートリアルの「ここへ動かす」）
+            if (!occupied[spot] && moves.some((move) => move.end === spot)) continue;
             // 案内：コマのある所は外側の大きな輪、空いた所はくぼみの輪
             m.guides.push(
                 occupied[spot]
@@ -925,6 +989,11 @@ export class StageEngine {
             }
             moving = true;
         }
+        const settling = Boolean(this.transition?.settle);
+        if (settling !== this.settlingSent) {
+            this.settlingSent = settling;
+            stageStore.setSettling(settling);
+        }
 
         const prev = this.applied;
         const changed =
@@ -988,16 +1057,54 @@ export class StageEngine {
         else this.renderer.render(this.scene, this.camera);
     }
 
+    /** 止めて、GPU の資源を全部手放す（平面の盤に切り替えたとき・始められなかったとき） */
     dispose() {
+        if (this.disposed) return;
         this.disposed = true;
         this.updateRunning();
+        cancelAnimationFrame(this.raf);
         window.clearTimeout(this.lostTimer);
         document.removeEventListener('visibilitychange', this.onVisibility);
         this.reducedQuery?.removeEventListener?.('change', this.onReducedChange);
         this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
         this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
-        this.composer?.dispose();
-        this.renderer?.dispose();
+        if (this.settlingSent) stageStore.setSettling(false);
+
+        // 場面と、型として持っているコマ・目印の、形・材質・絵
+        const seen = new Set();
+        const release = (root) =>
+            root?.traverse?.((o) => {
+                if (o.geometry && !seen.has(o.geometry)) {
+                    seen.add(o.geometry);
+                    o.geometry.dispose();
+                }
+                for (const material of [].concat(o.material ?? [])) {
+                    if (seen.has(material)) continue;
+                    seen.add(material);
+                    for (const value of Object.values(material)) {
+                        if (value?.isTexture && !seen.has(value)) {
+                            seen.add(value);
+                            value.dispose();
+                        }
+                    }
+                    material.dispose();
+                }
+            });
+        release(this.scene);
+        Object.values(this.pieceTemplates ?? {}).forEach(release);
+        Object.values(this.markTemplates ?? {}).forEach(release);
+        this.ghosts.forEach(release);
+        this.actors.clear();
+        this.ghosts.length = 0;
+        this.tweens.length = 0;
+        this.envTarget?.dispose();
+        this.sky?.dispose();
+        this.disposePipeline();
+        if (this.renderer) {
+            this.renderer.dispose();
+            this.renderer.forceContextLoss();
+        }
+        this.scene = null;
         this.canvas.remove();
     }
 }
