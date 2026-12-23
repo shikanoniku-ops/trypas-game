@@ -4,10 +4,12 @@ import '../styles/ui.css';
 import '../styles/game.css';
 
 /**
- * スコア1つ分（丸い札に、名前と点数）。手番の側だけ淡い青の札になる。
+ * スコア1つ分（四隅を落とした濃紺の板に、名前と点数）。先手は水色、後手は桃色のふちで、手番の側だけ光る。
  *   side  … 'left'／'right'
  *   tone  … 'ice'（先手）／'ember'（後手）
- *   taken … 取ったコマの色（取った順）。渡すと、札の中の下の段に小さな玉で並ぶ
+ *   taken … 取ったコマの色（取った順）。渡すと、板の中の下の段に小さな丸で並ぶ
+ * 外の箱（.score）が光と影を、中の板（.score__plate）が面とふちを受け持つ
+ * （板は斜めに切っているので、板の外へ出る光は、外の箱に付けないと切れてしまう）。
  */
 export const ScoreBlock = ({ side = 'left', label, score, isActive = false, tone = 'ice', taken }) => (
     <div
@@ -15,25 +17,27 @@ export const ScoreBlock = ({ side = 'left', label, score, isActive = false, tone
             .filter(Boolean)
             .join(' ')}
     >
-        <span className="score__label">{label}</span>
-        <span className="score__value" aria-label={`${score}点`}>
-            {score}
-        </span>
-        {taken && (
-            <ul className="score__taken" aria-label={`取ったコマ ${taken.length}個`}>
-                {taken.map((color, i) => (
-                    <motion.li
-                        key={i}
-                        className="score__bead"
-                        initial={{ scale: 0, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ type: 'spring', stiffness: 520, damping: 26, delay: 0.32 }}
-                    >
-                        <Piece color={color} bare />
-                    </motion.li>
-                ))}
-            </ul>
-        )}
+        <div className="score__plate tp-cut">
+            <span className="score__label">{label}</span>
+            <span className="score__value" aria-label={`${score}点`}>
+                {score}
+            </span>
+            {taken && (
+                <ul className="score__taken" aria-label={`取ったコマ ${taken.length}個`}>
+                    {taken.map((color, i) => (
+                        <motion.li
+                            key={i}
+                            className="score__bead"
+                            initial={{ scale: 0, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ type: 'spring', stiffness: 520, damping: 26, delay: 0.32 }}
+                        >
+                            <Piece color={color} bare />
+                        </motion.li>
+                    ))}
+                </ul>
+            )}
+        </div>
     </div>
 );
 

@@ -121,6 +121,12 @@ const GameScreen = ({
     const isResult = phase === 'GAME_OVER' || (isReplaying && Boolean(gameOverReason));
     const statusText = isResult ? gameOverReason : lastActionMessage;
     const showSetupPrompt = !statusText && !isResult && isSoloMode && phase === 'REMOVING';
+    // 長い知らせ（「最後に赤コマを取ったため、スコアは0点です」など）は、文字を少し小さくして1行に収める。
+    // 2行に折れると、その分だけ盤が上へずれる（見た目だけの印。文言は変えない）
+    const isLongStatus = Boolean(statusText) && statusText.length >= 21;
+    // 知らせの文のおおよその幅（全角を1、英数字と記号を 0.7 として数えた字数）。
+    // 横向きの狭い画面で、1行に収まる文字の大きさを CSS が決めるのに使う（これも見た目だけの印）
+    const statusEm = statusText ? [...statusText].reduce((n, ch) => n + (ch.charCodeAt(0) < 0x80 ? 0.7 : 1), 0) : 0;
 
     // 取ったコマ（手の記録から数える。リプレイ中は、いま見せている手まで）
     const shownMoves = isReplaying ? moveHistory.slice(0, replayStep) : moveHistory;
@@ -154,7 +160,8 @@ const GameScreen = ({
                 gameMode={gameMode}
                 taken={taken}
             />
-            <div className="turn">
+            {/* 準備中は、札の両脇の線も札と同じ色にする（turn-setup が、中の「手番の色」を切り替える） */}
+            <div className={phase === 'REMOVING' ? 'turn turn-setup' : 'turn'}>
                 <Pill className="turn__pill" tone={phase === 'REMOVING' ? 'setup' : undefined} dot={false}>
                     {statusLabel}
                 </Pill>
@@ -181,7 +188,10 @@ const GameScreen = ({
                     {isResult || statusText ? (
                         <motion.p
                             key={isResult ? 'result' : statusText}
-                            className={`msg__in ${isResult ? 'msg__in--result' : ''}`.trim()}
+                            className={['msg__in', isResult ? 'msg__in--result' : '', isLongStatus ? 'msg__in--long' : '']
+                                .filter(Boolean)
+                                .join(' ')}
+                            style={{ '--msg-em': statusEm }}
                             initial={{ opacity: 0, y: 4 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0 }}
