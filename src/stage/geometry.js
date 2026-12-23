@@ -239,9 +239,34 @@ function buildGeometry(kind) {
         };
     }
 
-    // 押せる範囲（コマ1つ分）。となりのコマ置きと重ならない大きさの楕円
+    // 押せる範囲（コマ1つ分）。となりのコマ置きと重ならない大きさの楕円。
+    // 幅は、横の並び（間隔 2）の 95%。高さは場所ごとに決める（下の hitAspectAt）
     const hitWidth = 1.9 * baseK;
     const hitAspect = 1 / (0.866 * flatten);
+
+    // 場所ごとの縦横比（幅 ÷ 高さ）：斜め上下のとなりの楕円と触れない範囲で、いちばん高く取る。
+    // 斜めから見ると奥の行ほど行の間隔が詰まるので、行ごとに使える高さが違う（行の間隔どおりの高さでは、指で押しにくい）。
+    // 2つの楕円がちょうど触れる高さを組ごとに求め、その 93% までを、遠近の倍率（s）の比で分け合う
+    const HIT_FILL = 0.93;
+    spots.forEach((spot) => {
+        const a = (hitWidth * spot.s) / 2; // 自分の楕円の横の半径（frame の単位）
+        let half = Infinity;
+        for (const other of spots) {
+            if (other.index === spot.index) continue;
+            const dx = Math.abs(other.x - spot.x);
+            const dy = Math.abs(other.y - spot.y);
+            if (dy < 0.01) continue; // 同じ行は、幅の側で離してある
+            const aMean = (a + (hitWidth * other.s) / 2) / 2;
+            const k = dx / 2 / aMean;
+            if (k >= 0.98) continue; // 横に十分離れている相手とは、どの高さでも触れない
+            // 同じ大きさの楕円どうしが触れるときの縦の半径（2つの中点が、両方のふちに乗る）
+            const touch = dy / 2 / Math.sqrt(1 - k * k);
+            half = Math.min(half, touch * HIT_FILL * (spot.s / ((spot.s + other.s) / 2)));
+        }
+        const aspect = Number.isFinite(half) ? a / half : hitAspect;
+        // 丸より縦長にはしない（平面の盤では、行の間隔に余裕がある）
+        spot.ha = fmt(Math.max(aspect, 1));
+    });
 
     return {
         kind,

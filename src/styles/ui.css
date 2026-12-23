@@ -446,10 +446,12 @@
 }
 
 /* 背の低い画面（横向きのスマートフォン）では本文も低いので、帯を短くする
-   （長いままだと、本文の大半が帯の下になって読めない。矢印は、短い帯の中に収まる） */
+   （長いままだと、本文の大半が帯の下になって読めない。矢印は、短い帯の中に収まる）。
+   帯が短いぶん、早く濃くする（矢印の線の上端でも、下の字が透けて重ならない濃さにする） */
 @media (max-height: 440px) {
   .tp-modal__more::before {
     height: calc(20px + var(--pad-b));
+    background: linear-gradient(180deg, rgb(12 26 74 / 0) 0%, rgb(12 26 74 / 0.9) 30%, rgb(12 26 74 / 0.98) 100%);
   }
 }
 
@@ -460,6 +462,10 @@
   margin-left: -9px;
   transform: rotate(90deg);
   color: var(--ice);
+}
+
+/* 矢印の小さな動きは、しるしが出ているあいだだけ（見えていない窓では動かさない） */
+.tp-modal__more.is-on svg {
   animation: tp-more-nudge 1.5s ease-in-out infinite;
 }
 
@@ -495,7 +501,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tp-pill__dot,
-  .tp-modal__more svg {
+  .tp-modal__more svg,
+  .tp-modal__more.is-on svg {
     animation: none;
   }
 }

@@ -148,7 +148,7 @@ const BoardPiece = ({ piece, at, event, drawn, isSelected, isGuided, isTake, onS
             animate="rest"
             exit="exit"
         >
-            <div className="board-piece__scale" style={{ '--s': at.s }}>
+            <div className="board-piece__scale" style={{ '--s': at.s, '--ha': at.ha }}>
                 <PieceHit
                     onPress={() => onSpotClick(piece.spot)}
                     aria-label={`${COLOR_NAMES[piece.color]}のコマ・${PIECE_SCORES[piece.color]}点（${spotName(piece.spot)}）`}
@@ -325,7 +325,7 @@ const GameBoard = ({
                         key={`spot-${spot.index}`}
                         type="button"
                         className="board__spot"
-                        style={{ left: `${spot.left}%`, top: `${spot.top}%`, '--s': spot.s }}
+                        style={{ left: `${spot.left}%`, top: `${spot.top}%`, '--s': spot.s, '--ha': spot.ha }}
                         onClick={(e) => pressOpenSpot(e, spot.index)}
                         aria-label={`${spotName(spot.index)}へ動かす`}
                         data-spot={spot.index}

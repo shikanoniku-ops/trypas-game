@@ -131,7 +131,8 @@
 .board__spot {
   position: absolute;
   width: calc(var(--hit-size) * var(--s, 1));
-  aspect-ratio: var(--hit-aspect, 1);
+  /* 縦横比は場所ごと（--ha）。斜めから見ると、奥の行ほど平たくなる */
+  aspect-ratio: var(--ha, var(--hit-aspect, 1));
   transform: translate(-50%, -50%);
   border: 0;
   padding: 0;
@@ -184,7 +185,8 @@
   left: 0;
   top: 0;
   width: var(--hit-size);
-  aspect-ratio: var(--hit-aspect, 1);
+  /* 縦横比は場所ごと（--ha）。斜めから見ると、奥の行ほど平たくなる */
+  aspect-ratio: var(--ha, var(--hit-aspect, 1));
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
@@ -319,14 +321,16 @@
   margin-top: calc(var(--piece-size) * -0.92);
   padding: 0.42em 1.1em 0.48em;
   font-family: var(--font-display);
-  font-size: 3.1em;
+  /* 小さい画面でも 11px を下回らない（1em＝盤の幅の 1%） */
+  font-size: max(var(--fs-micro), 3.1em);
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  color: #06203f;
-  background: #dff8ff;
+  /* 濃紺の札に明るい文字、水色のふちと光（ほかの板と同じ調子） */
+  color: var(--navy);
+  background: rgb(var(--panel-rgb) / 0.96);
   border-radius: 0.5em;
-  box-shadow: 0 0 1.4em rgb(var(--ice-rgb) / 0.75), 0 0.3em 0.8em rgb(var(--shadow-rgb) / 0.5);
+  box-shadow: inset 0 0 0 1.5px var(--ice), 0 0 1.4em rgb(var(--ice-rgb) / 0.75), 0 0.3em 0.8em rgb(var(--shadow-rgb) / 0.5);
   animation: board-tag-bob 1.1s ease-in-out infinite;
 }
 
@@ -339,7 +343,7 @@
   height: 0;
   transform: translateX(-50%);
   border: 0.8em solid transparent;
-  border-top-color: #dff8ff;
+  border-top-color: var(--ice);
   border-bottom-width: 0;
 }
 
