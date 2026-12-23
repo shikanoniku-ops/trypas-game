@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { useGameLogic } from './hooks/useGameLogic';
 import { useBackgroundMusic } from './hooks/useBackgroundMusic';
@@ -10,6 +10,7 @@ import TutorialScreen from './components/TutorialScreen';
 import InitialAudioModal from './components/InitialAudioModal';
 import GameOverModal from './components/GameOverModal';
 import PresenceDiv from './components/ui/PresenceDiv';
+import { stageStore } from './stage/store';
 import tryPasTheme from './assets/sounds/TRYPAS_Theme.mp3';
 import packageJson from '../package.json';
 
@@ -139,9 +140,14 @@ function App() {
   // 終局の状態（GAME_OVER）が残っているので、ここで止める。
   const isGameScreen = gameStarted && !isTutorialMode;
 
-  // 画面全体の灯りの色：対戦で後手（CPU・P2）の番のときだけ、あたたかい色にする
+  // 画面全体の光の色：対戦で後手（CPU・P2）の番のときだけ、桃色にする
   const shownTurn = isReplaying ? replayTurn : turn;
   const isEmberTurn = gameStarted && !isTutorialMode && !isSoloMode && phase !== 'REMOVING' && shownTurn === 2;
+
+  // 立体の盤（3D）のふちのネオンも、同じ手番の色にする
+  useEffect(() => {
+    stageStore.setTone(isEmberTurn ? 'ember' : 'ice');
+  }, [isEmberTurn]);
 
   return (
     <MotionConfig reducedMotion="user">

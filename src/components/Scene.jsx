@@ -1,38 +1,24 @@
+import { useStageMode, useStageReady } from '../stage/useStage';
+import Stage3D from './Stage3D';
 import '../styles/scene.css';
 
 /**
- * 画面の奥の空間（全画面で共通の背景）。
- * 日の差す明るい部屋の、生成りの紙の地。隅に淡い青の丸、窓から差す光の帯と、葉の影がうっすら落ちる。
- * 色を強く使わず、盤とコマを引き立てる。
+ * 画面の奥の世界（全画面で共通の背景）。飾りなので、押せるものは置かない。
+ *   3D   … WebGL のキャンバス（盤・コマ・背景を立体で描く）。読み込みが終わるまでは、下の夕暮れの空が見える
+ *   flat … CSS だけで描いた夕暮れ（空・夕日・格子の床）。WebGL が使えない機種。盤は HTML の側が平面で描く
  */
+const Scene = () => {
+    const mode = useStageMode();
+    const ready = useStageReady();
 
-// 葉の影：枝に沿って葉を互い違いに並べる（毎回同じ形）
-const LEAVES = Array.from({ length: 14 }, (_, i) => {
-    const t = i / 13;
-    const x = 20 + t * 200;
-    const y = 80 + Math.sin(t * 5) * 26;
-    const side = i % 2 ? 1 : -1;
-    return { x, y: y + side * 16, r: side * 35 };
-});
-
-const LeafShadow = ({ className }) => (
-    <svg className={`scene__leaves ${className}`} viewBox="0 0 240 160" aria-hidden="true">
-        <path d="M10,80 C72,48 144,112 230,72" stroke="currentColor" strokeWidth="3" fill="none" />
-        {LEAVES.map((l, i) => (
-            <ellipse key={i} cx={l.x} cy={l.y} rx="22" ry="8" transform={`rotate(${l.r} ${l.x} ${l.y})`} fill="currentColor" />
-        ))}
-    </svg>
-);
-
-const Scene = () => (
-    <div className="scene" aria-hidden="true">
-        <div className="scene__blob scene__blob--tl" />
-        <div className="scene__blob scene__blob--br" />
-        <LeafShadow className="scene__leaves--a" />
-        <LeafShadow className="scene__leaves--b" />
-        <div className="scene__sun" />
-        <div className="scene__grain" />
-    </div>
-);
+    return (
+        <div className={`scene scene--${mode} ${ready ? 'is-ready' : ''}`.trim()} aria-hidden="true">
+            <div className="scene__sky" />
+            <div className="scene__sun" />
+            <div className="scene__floor" />
+            {mode === '3d' && <Stage3D />}
+        </div>
+    );
+};
 
 export default Scene;

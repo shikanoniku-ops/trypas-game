@@ -1,26 +1,13 @@
 import { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import GameBoard from './GameBoard';
-import { BOARD_ASPECT } from './board/projection';
+import TitleHero from './TitleHero';
 import RulesModal from './RulesModal';
 import FeedbackModal from './FeedbackModal';
 import Button from './ui/Button';
-import Logo from './ui/Logo';
 import PresenceDiv from './ui/PresenceDiv';
 import packageJson from '../../package.json';
 import '../styles/game.css';
 import '../styles/title.css';
-
-// タイトルに飾る盤（押せない飾り。各色3個ずつの、決まった並び。見本 04_ceramic と同じ）
-const HERO_BOARD = [
-    'WHITE',
-    'BLUE', 'GREEN',
-    'YELLOW', 'RED', 'BLUE',
-    'RED', 'GREEN', 'WHITE', 'YELLOW',
-    'BLUE', 'GREEN', 'WHITE', 'YELLOW', 'RED',
-];
-const NO_MOVES = [];
-const noop = () => {};
 
 // CPU の強さ（pips は強さのしるしの数）
 const CPU_LEVELS = [
@@ -37,7 +24,7 @@ const paneMotion = {
     transition: { duration: 0.26, ease: [0.2, 0.7, 0.2, 1] },
 };
 
-/** 見出し（両脇に紺の短い線） */
+/** 見出し（両脇に水色の短い線） */
 const MenuHead = ({ title }) => (
     <h2 className="tp-heading title-head">{title}</h2>
 );
@@ -45,6 +32,8 @@ const MenuHead = ({ title }) => (
 /**
  * タイトル画面。メニューは3つの状態を持つ：main（はじめ）／vs（対戦の相手を選ぶ）／solo（ひとりで遊ぶ）。
  * ゲームを始めるときは onStart(モード) を呼ぶ。
+ * 上の主役（ロゴ・盤）は、どの状態でも出したままにする（3D の絵の置き場になっているため）。
+ * 下の階層では、主役が縮んで、メニューに高さを譲る。
  */
 const TitleScreen = ({ onStart, onToggleAudio, isMuted }) => {
     const [showRules, setShowRules] = useState(false);
@@ -53,38 +42,15 @@ const TitleScreen = ({ onStart, onToggleAudio, isMuted }) => {
 
     return (
         <div className="screen title">
-            {/* 上：音のON/OFF */}
-            <header className="title-top">
-                <Button
-                    icon={isMuted ? 'volumeOff' : 'volumeOn'}
-                    onClick={onToggleAudio}
-                    aria-label={isMuted ? '音楽をONにする' : '音楽をOFFにする'}
-                    aria-pressed={!isMuted}
-                />
-            </header>
-
-            {/* ロゴ・読み方・ひとこと */}
-            <div className="title-brand">
-                <h1 className="title-brand__logo">
-                    <Logo width="min(72vw, 290px)" />
-                </h1>
-                <p className="title-brand__kana">トライパス</p>
-                <p className="title-brand__tagline">一手が、流れを変える。</p>
-            </div>
+            {/* ロゴ・読み方・ひとこと・飾りの盤 */}
+            <TitleHero compact={menuState !== 'main'} />
 
             {/* メニュー */}
-            <div className="title-body">
+            <div className={`title-body title-body--${menuState}`}>
                 <AnimatePresence mode="wait" initial={false}>
                     {/* ===== はじめのメニュー ===== */}
                     {menuState === 'main' && (
                         <PresenceDiv key="main" className="title-pane" {...paneMotion}>
-                            {/* 飾りの盤（押せない・読み上げない） */}
-                            <div className="title-hero" style={{ '--board-aspect': BOARD_ASPECT }} aria-hidden="true" inert>
-                                <div className="stage">
-                                    <GameBoard board={HERO_BOARD} onSpotClick={noop} selectedSpot={null} validMoves={NO_MOVES} />
-                                </div>
-                            </div>
-
                             <nav className="title-menu" aria-label="メニュー">
                                 <Button variant="primary" size="lg" block onClick={() => setMenuState('vs')}>
                                     対戦する
@@ -113,7 +79,7 @@ const TitleScreen = ({ onStart, onToggleAudio, isMuted }) => {
                                         <button
                                             key={item.mode}
                                             type="button"
-                                            className="title-level"
+                                            className="title-level tp-cut"
                                             onClick={() => onStart(item.mode)}
                                         >
                                             <span className="title-level__pips" aria-hidden="true">
@@ -163,15 +129,25 @@ const TitleScreen = ({ onStart, onToggleAudio, isMuted }) => {
                 </AnimatePresence>
             </div>
 
-            {/* 下：クレジット・版と、ご意見の窓口 */}
+            {/* 下：クレジット・版と、ご意見の窓口・音のON/OFF */}
             <footer className="title-foot">
                 <p className="title-foot__credit">
                     Game Design: <span>Dr. Q</span>
                     <span className="title-foot__ver">v{packageJson.version}</span>
                 </p>
-                <Button size="sm" variant="quiet" icon="mail" iconSize={15} onClick={() => setShowFeedback(true)}>
-                    ご意見
-                </Button>
+                <div className="title-foot__actions">
+                    <Button size="sm" variant="quiet" icon="mail" iconSize={15} onClick={() => setShowFeedback(true)}>
+                        ご意見
+                    </Button>
+                    {/* 音のON/OFF（上に置くとロゴに重なるので、下の段に置く） */}
+                    <Button
+                        size="sm"
+                        icon={isMuted ? 'volumeOff' : 'volumeOn'}
+                        onClick={onToggleAudio}
+                        aria-label={isMuted ? '音楽をONにする' : '音楽をOFFにする'}
+                        aria-pressed={!isMuted}
+                    />
+                </div>
             </footer>
 
             {/* ルールのモーダル */}

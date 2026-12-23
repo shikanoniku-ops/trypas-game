@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import GameBoard from './GameBoard';
-import { BOARD_ASPECT } from './board/projection';
+import { useBoardGeometry } from '../stage/useStage';
 import ScoreBoard from './ScoreBoard';
 import Legend from './Legend';
 import RulesModal from './RulesModal';
@@ -92,6 +92,7 @@ const GameScreen = ({
     onNextReplay,
 }) => {
     const isCPUMode = gameMode.startsWith('CPU_');
+    const boardGeo = useBoardGeometry('game');
     const isSoloMode = gameMode === 'SOLO';
 
     // 見出し：遊び方の名前
@@ -160,7 +161,7 @@ const GameScreen = ({
             </div>
 
             {/* 盤 */}
-            <div className="table" style={{ '--board-aspect': BOARD_ASPECT }}>
+            <div className="table" style={{ '--board-aspect': boardGeo.aspect }}>
                 <div className="stage">
                     <GameBoard
                         board={board}

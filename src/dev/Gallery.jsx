@@ -10,6 +10,7 @@ import FeedbackModal from '../components/FeedbackModal';
 import InitialAudioModal from '../components/InitialAudioModal';
 import Scene from '../components/Scene';
 import { useGameLogic } from '../hooks/useGameLogic';
+import { stageStore } from '../stage/store';
 import { useTutorial } from '../hooks/useTutorial';
 
 /**
@@ -40,8 +41,20 @@ const MID_BOARD = [
 ];
 
 const Frame = ({ children, turn = 'turn-ice' }) => (
-    <div className={`app-container ${turn}`} style={{ background: 'var(--ink)' }}>
-        <div style={{ width: '100%', height: '100%', maxWidth: 520, padding: 12, display: 'flex', flexDirection: 'column' }}>
+    <div className={`app-container ${turn}`}>
+        <Scene />
+        <div
+            style={{
+                position: 'relative',
+                zIndex: 1,
+                width: '100%',
+                height: '100%',
+                maxWidth: 520,
+                padding: 12,
+                display: 'flex',
+                flexDirection: 'column',
+            }}
+        >
             {children}
         </div>
     </div>
@@ -120,14 +133,20 @@ const MID_HISTORY = [
     { player: 2, capturedColor: 'BLUE' },
 ];
 
-const Screen = ({ turnClass = 'turn-ice', children }) => (
-    <div className={`app-container ${turnClass}`}>
-        <Scene />
-        <div className="relative z-[1] w-full h-full overflow-hidden">
-            <div className="absolute inset-0">{children}</div>
+const Screen = ({ turnClass = 'turn-ice', children }) => {
+    // 立体の盤（3D）のふちの色も、手番の色に合わせる（App と同じ）
+    useEffect(() => {
+        stageStore.setTone(turnClass === 'turn-ember' ? 'ember' : 'ice');
+    }, [turnClass]);
+    return (
+        <div className={`app-container ${turnClass}`}>
+            <Scene />
+            <div className="relative z-[1] w-full h-full overflow-hidden">
+                <div className="absolute inset-0">{children}</div>
+            </div>
         </div>
-    </div>
-);
+    );
+};
 
 const gameProps = {
     gameMode: 'CPU_NORMAL',

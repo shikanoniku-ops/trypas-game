@@ -1,30 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, useIsPresent } from 'framer-motion';
 import { PIECE_SCORES } from '../constants/colors';
 import { useBoardPieces } from '../hooks/useBoardPieces';
+import { useBoardGeometry, useStageBoard } from '../stage/useStage';
 import Piece from './Piece';
 import PresenceDiv from './ui/PresenceDiv';
 import BoardSurface from './board/BoardSurface';
-import { SPOTS, FRAME, BOARD_ASPECT, PIECE_SIZE, PIECE_RISE, FLATTEN, spotName } from './board/projection';
+import { spotName } from './board/projection';
 import './board/board.css';
 
 const COLOR_NAMES = { RED: '赤', YELLOW: '黄', GREEN: '緑', BLUE: '青', WHITE: '白' };
-const GLOW_COLORS = ['RED', 'YELLOW', 'GREEN', 'BLUE', 'WHITE'];
+const NO_SPOTS = [];
 
-// コマが飛ぶ時間（秒）。CSS の「跳ねる」動き（board.css の --hop-time）と同じにしてある
+// コマが飛ぶ時間（秒）。CSS の「跳ねる」動き（board.css の --hop-time）と、3D の側（StageEngine の HOP_TIME）と同じにしてある
 const HOP_TIME = 0.46;
 const EASE_MOVE = [0.32, 0.02, 0.2, 1];
 
+// この盤は、絵を2通りに描く（src/stage）。
+//   3D   … 盤・コマ・目印は WebGL が描く。ここ（HTML）は、その真上に重ねた透明な「押せる層」と、
+//           番号札・「+点数」だけを受け持つ。押す・読み上げる・キーボードで選ぶは、いつも HTML のボタン。
+//   flat … WebGL が使えない機種。盤（SVG）・コマ（画像）・目印（SVG）を、ここで真上からの絵として描く。
+// どちらも、コマ1つ＝ボタン1つで、位置と動きの仕組みは同じ。
+//
 // コマの位置は、盤と同じ大きさの透明な台（.board-piece）を transform でずらして決める。
-// 台の原点（左上）がコマの接する点になるので、拡大・縮小もその点を中心に起きる。
+// 台の原点（左上）がコマの中心になるので、拡大・縮小もその点を中心に起きる。
 // 遠近の倍率（手前ほど大きい）は、内側の .board-piece__scale が受け持つ。
 //
-// 下の動き（enter・rest・exit）は、受け取る custom に場所（spot）が入っていないことがある。
+// 下の動き（enter・rest・exit）は、受け取る custom に場所（at）が入っていないことがある。
 // AnimatePresence に custom を渡していると、framer-motion は「いまの見た目から外れた値を元に戻す」ときに、
 // コマ自身の custom（場所つき）ではなく AnimatePresence の custom（場所なし）で enter を呼ぶ。
 // 場所が無いときは位置を返さない（位置は動かさない）。ここで落ちると、画面全体が消える。
-const placeAt = (spot, lift = 0) =>
-    SPOTS[spot] ? { x: `${SPOTS[spot].left}%`, y: `${SPOTS[spot].top - lift}%` } : {};
+const placeAt = (at, lift = 0) => (at ? { x: `${at.left}%`, y: `${at.top - lift}%` } : {});
 
 // コマ1つ分の動き（置かれる・動く・消える）を作る。コマごとに1回だけ作り、消えるまで同じものを使う。
 //
@@ -38,18 +44,18 @@ const makePieceVariants = () => {
 
     return {
         // 盤に置かれるとき。配り直し（deal）は上の段から順にふわっと降りる
-        enter: ({ spot, eventType } = {}) => ({
-            ...placeAt(spot, eventType === 'deal' ? 4 : 0),
+        enter: ({ at, eventType } = {}) => ({
+            ...placeAt(at, eventType === 'deal' ? 4 : 0),
             scale: eventType === 'deal' ? 1 : 0.7,
             opacity: 0,
         }),
-        rest: ({ spot, eventType } = {}) => ({
-            ...placeAt(spot),
+        rest: ({ at, eventType } = {}) => ({
+            ...placeAt(at),
             scale: 1,
             opacity: 1,
             transition:
                 eventType === 'deal'
-                    ? { duration: 0.42, delay: 0.05 + (spot ?? 0) * 0.024, ease: [0.2, 0.7, 0.2, 1] }
+                    ? { duration: 0.42, delay: 0.05 + (at?.index ?? 0) * 0.024, ease: [0.2, 0.7, 0.2, 1] }
                     : {
                           x: { duration: HOP_TIME, ease: EASE_MOVE },
                           y: { duration: HOP_TIME, ease: EASE_MOVE },
@@ -105,8 +111,9 @@ const PieceHit = ({ onPress, children, ...rest }) => {
 /**
  * 盤の上のコマ1つ。
  * 盤から外れたあとも、消える動きが終わるまでは AnimatePresence が「外れる直前の姿」のまま残す。
+ *   drawn … コマの絵を HTML で描くか（flat のとき）。3D のときは、押せる範囲だけを置く
  */
-const BoardPiece = ({ piece, event, isSelected, isGuided, isTake, onSpotClick }) => {
+const BoardPiece = ({ piece, at, event, drawn, isSelected, isGuided, isTake, onSpotClick }) => {
     const [variants] = useState(makePieceVariants);
 
     // 直前の出来事で、このコマが飛んだか
@@ -135,13 +142,13 @@ const BoardPiece = ({ piece, event, isSelected, isGuided, isTake, onSpotClick })
                 .filter(Boolean)
                 .join(' ')}
             style={{ originX: 0, originY: 0, zIndex: isSelected || isMoving ? 60 : 10 + piece.spot }}
-            custom={{ spot: piece.spot, eventType: event.type }}
+            custom={{ at, eventType: event.type }}
             variants={variants}
             initial="enter"
             animate="rest"
             exit="exit"
         >
-            <div className="board-piece__scale" style={{ '--s': SPOTS[piece.spot].s }}>
+            <div className="board-piece__scale" style={{ '--s': at.s }}>
                 <PieceHit
                     onPress={() => onSpotClick(piece.spot)}
                     aria-label={`${COLOR_NAMES[piece.color]}のコマ・${PIECE_SCORES[piece.color]}点（${spotName(piece.spot)}）`}
@@ -149,13 +156,15 @@ const BoardPiece = ({ piece, event, isSelected, isGuided, isTake, onSpotClick })
                     data-spot={piece.spot}
                     data-color={piece.color}
                 >
-                    {/* key を変えると、跳ねる動き（影と本体）が最初から再生される。着地では変えない */}
-                    <span className="board-piece__inner" key={hopped ? `hop-${event.seq}` : 'rest'}>
-                        <span className="board-piece__shadow" />
-                        <span className="board-piece__body">
-                            <Piece color={piece.color} />
+                    {drawn && (
+                        /* key を変えると、跳ねる動き（影と本体）が最初から再生される。着地では変えない */
+                        <span className="board-piece__inner" key={hopped ? `hop-${event.seq}` : 'rest'}>
+                            <span className="board-piece__shadow" />
+                            <span className="board-piece__body">
+                                <Piece color={piece.color} />
+                            </span>
                         </span>
-                    </span>
+                    )}
                 </PieceHit>
             </div>
         </PresenceDiv>
@@ -166,6 +175,7 @@ const BoardPiece = ({ piece, event, isSelected, isGuided, isTake, onSpotClick })
  * 盤。ルールの側から受け取るもの（board・onSpotClick・selectedSpot・validMoves・highlightSpots）は前と同じ。
  *   showGuideNumbers … チュートリアルで光っている場所に「3番」のような札を出す（案内文の番号と合わせる）
  *   isSetup          … 準備中（最初の1個を取る前）。赤は取れないので、赤だけ少し沈めて見せる
+ *   view             … 'game'（ゲーム・チュートリアル）／'menu'（メニューの飾りの盤。立てて見せる）
  *   children         … 盤の上に重ねるもの（凡例・タイマー・「TRYPAS!」の演出など）
  */
 const GameBoard = ({
@@ -173,12 +183,16 @@ const GameBoard = ({
     onSpotClick,
     selectedSpot,
     validMoves,
-    highlightSpots = [],
+    highlightSpots = NO_SPOTS,
     showGuideNumbers = false,
     isSetup = false,
+    view = 'game',
     children,
 }) => {
     const { pieces, event } = useBoardPieces(board);
+    const geo = useBoardGeometry(view);
+    const SPOTS = geo.spots;
+    const is3d = geo.is3d;
 
     // 動かせる先のボタンは、押すと消える。キーボードで押したときにフォーカスが行き場を失わないように、
     // そのボタンにフォーカスがあったときは、着いたコマへ移す。
@@ -192,8 +206,8 @@ const GameBoard = ({
             ?.querySelector(`.board-piece__hit[data-spot="${spot}"]:not([tabindex="-1"])`)
             ?.focus({ preventScroll: true });
     }, [board]);
-    const pressOpenSpot = (event, spot) => {
-        focusAfterMove.current = document.activeElement === event.currentTarget ? spot : null;
+    const pressOpenSpot = (e, spot) => {
+        focusAfterMove.current = document.activeElement === e.currentTarget ? spot : null;
         onSpotClick(spot);
     };
 
@@ -213,87 +227,87 @@ const GameBoard = ({
 
     const taken = (event.type === 'jump' || event.type === 'remove') && event.captured ? event.captured : null;
 
+    // 3D の舞台へ渡す、盤の様子。中身が同じあいだは作り直さない（作り直すと、3D の側が目印を置き直す）
+    const targetsKey = targets.join(',');
+    const takeKey = takeSpots.join(',');
+    const guideKey = highlightSpots.join(',');
+    const stageState = useMemo(
+        () => ({
+            pieces,
+            event,
+            selectedSpot: selectedSpot ?? null,
+            moves: targetsKey ? targetsKey.split(',').map((end) => ({ end: Number(end) })) : [],
+            takeSpots: takeKey ? takeKey.split(',').map(Number) : [],
+            guideSpots: guideKey ? guideKey.split(',').map(Number) : [],
+            occupied: board.map(Boolean),
+            isSetup,
+        }),
+        // pieces は描画のたびに新しい配列になるので、盤（board）と出来事（event）で見分ける
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [board, event, selectedSpot, targetsKey, takeKey, guideKey, isSetup],
+    );
+    useStageBoard(boardRef, view, stageState);
+
     return (
         <div className="board-fit">
             <div
                 ref={boardRef}
-                className={isSetup ? 'board is-setup' : 'board'}
+                className={['board', is3d ? 'board--3d' : 'board--flat', isSetup ? 'is-setup' : ''].filter(Boolean).join(' ')}
                 style={{
-                    '--board-aspect': BOARD_ASPECT,
-                    '--piece-size': `${PIECE_SIZE}%`,
-                    '--piece-rise': `${PIECE_RISE}%`,
-                    '--flatten': FLATTEN,
+                    '--board-aspect': geo.aspect,
+                    '--piece-size': `${geo.pieceSize}%`,
+                    '--hit-size': `${geo.hitWidth}%`,
+                    '--hit-aspect': geo.hitAspect,
                 }}
             >
-                <BoardSurface />
+                {!is3d && <BoardSurface />}
 
-                {/* 盤の上に描く目印（選んだコマ・動かせる先・道すじ）。コマより下 */}
-                <svg
-                    className="board__marks"
-                    viewBox={`0 0 ${FRAME.width} ${FRAME.height}`}
-                    aria-hidden="true"
-                    focusable="false"
-                >
-                    <defs>
-                        {GLOW_COLORS.map((color) => (
-                            <radialGradient key={color} id={`tp-glow-${color}`}>
-                                <stop offset="0%" stopColor={`var(--piece-${color.toLowerCase()})`} stopOpacity="0.4" />
-                                <stop offset="55%" stopColor={`var(--piece-${color.toLowerCase()})`} stopOpacity="0.2" />
-                                <stop offset="100%" stopColor={`var(--piece-${color.toLowerCase()})`} stopOpacity="0" />
-                            </radialGradient>
-                        ))}
-                    </defs>
-                    {/* コマの灯り：色ごとに1枚ずつ重ねておき、その色のコマがある場所だけ点ける */}
-                    {SPOTS.map((spot) =>
-                        GLOW_COLORS.map((color) => (
+                {/* 盤の上に描く目印（選んだコマ・動かせる先・道すじ）。コマより下。3D のときは WebGL が描く */}
+                {!is3d && (
+                    <svg
+                        className="board__marks"
+                        viewBox={`0 0 ${geo.frame.width} ${geo.frame.height}`}
+                        aria-hidden="true"
+                        focusable="false"
+                    >
+                        {hasSelection &&
+                            targets.map((end) => (
+                                <line
+                                    key={`path-${end}`}
+                                    className="board__path"
+                                    x1={SPOTS[selectedSpot].x}
+                                    y1={SPOTS[selectedSpot].y}
+                                    x2={SPOTS[end].x}
+                                    y2={SPOTS[end].y}
+                                />
+                            ))}
+                        {hasSelection && (
                             <ellipse
-                                key={`glow-${spot.index}-${color}`}
-                                className={`board__glow ${board[spot.index] === color ? 'is-lit' : ''}`}
-                                cx={spot.x}
-                                cy={spot.y}
-                                rx={spot.rx * 1.8}
-                                ry={spot.ry * 1.8}
-                                fill={`url(#tp-glow-${color})`}
+                                className="board__selected"
+                                cx={SPOTS[selectedSpot].x}
+                                cy={SPOTS[selectedSpot].y}
+                                rx={SPOTS[selectedSpot].rx * 1.12}
+                                ry={SPOTS[selectedSpot].ry * 1.12}
                             />
-                        )),
-                    )}
-                    {hasSelection &&
-                        targets.map((end) => (
-                            <line
-                                key={`path-${end}`}
-                                className="board__path"
-                                x1={SPOTS[selectedSpot].x}
-                                y1={SPOTS[selectedSpot].y}
-                                x2={SPOTS[end].x}
-                                y2={SPOTS[end].y}
-                            />
+                        )}
+                        {openSpots.map((spot) => (
+                            <g
+                                key={`open-${spot.index}`}
+                                className={`board__target ${targets.includes(spot.index) ? 'is-move' : 'is-guide'}`}
+                            >
+                                <ellipse className="board__target-pool" cx={spot.x} cy={spot.y} rx={spot.rx} ry={spot.ry} />
+                                <ellipse className="board__target-ring" cx={spot.x} cy={spot.y} rx={spot.rx} ry={spot.ry} />
+                                <ellipse
+                                    className="board__target-dot"
+                                    cx={spot.x}
+                                    cy={spot.y}
+                                    rx={spot.rx * 0.26}
+                                    ry={spot.ry * 0.26}
+                                />
+                            </g>
                         ))}
-                    {hasSelection && (
-                        <ellipse
-                            className="board__selected"
-                            cx={SPOTS[selectedSpot].x}
-                            cy={SPOTS[selectedSpot].y}
-                            rx={SPOTS[selectedSpot].rx}
-                            ry={SPOTS[selectedSpot].ry}
-                        />
-                    )}
-                    {openSpots.map((spot) => (
-                        <g
-                            key={`open-${spot.index}`}
-                            className={`board__target ${targets.includes(spot.index) ? 'is-move' : 'is-guide'}`}
-                        >
-                            <ellipse className="board__target-pool" cx={spot.x} cy={spot.y} rx={spot.rx} ry={spot.ry} />
-                            <ellipse className="board__target-ring" cx={spot.x} cy={spot.y} rx={spot.rx} ry={spot.ry} />
-                            <ellipse
-                                className="board__target-dot"
-                                cx={spot.x}
-                                cy={spot.y}
-                                rx={spot.rx * 0.26}
-                                ry={spot.ry * 0.26}
-                            />
-                        </g>
-                    ))}
-                </svg>
+                    </svg>
+                )}
 
                 {/* コマが無い場所のボタン（動かせる先・チュートリアルの案内） */}
                 {openSpots.map((spot) => (
@@ -308,14 +322,16 @@ const GameBoard = ({
                     />
                 ))}
 
-                {/* コマ */}
+                {/* コマ（3D のときは、押せる範囲だけ） */}
                 <div className="board__pieces">
                     <AnimatePresence custom={{ eventType: event.type }}>
                         {pieces.map((piece) => (
                             <BoardPiece
                                 key={piece.id}
                                 piece={piece}
+                                at={SPOTS[piece.spot]}
                                 event={event}
+                                drawn={!is3d}
                                 isSelected={selectedSpot === piece.spot}
                                 isGuided={highlightSpots.includes(piece.spot)}
                                 isTake={takeSpots.includes(piece.spot)}
@@ -340,7 +356,7 @@ const GameBoard = ({
                     </div>
                 )}
 
-                {/* 取ったときの演出（光の輪と「+点数」）。key が変わるたびに1回だけ再生される */}
+                {/* 取ったときの演出（光の輪と「+点数」）。key が変わるたびに1回だけ再生される。光の輪は、3D のときは WebGL が描く */}
                 <div className="board__fx" aria-hidden="true">
                     {taken && (
                         <span
@@ -349,7 +365,7 @@ const GameBoard = ({
                             data-color={taken.color}
                             style={{ left: `${SPOTS[taken.spot].left}%`, top: `${SPOTS[taken.spot].top}%` }}
                         >
-                            <span className="board-fx__ring" />
+                            {!is3d && <span className="board-fx__ring" />}
                             <span className="board-fx__score">+{PIECE_SCORES[taken.color]}</span>
                         </span>
                     )}

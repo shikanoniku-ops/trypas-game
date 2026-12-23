@@ -1,5 +1,5 @@
 import GameBoard from './GameBoard';
-import { BOARD_ASPECT } from './board/projection';
+import { useBoardGeometry } from '../stage/useStage';
 import Legend from './Legend';
 import { ScoreCorner } from './ScoreBoard';
 import TutorialGuide from './TutorialGuide';
@@ -11,6 +11,7 @@ import '../styles/game.css';
  */
 const TutorialScreen = ({ tutorial, onBackToTitle, onStartGame }) => {
     const step = tutorial.currentStepData;
+    const boardGeo = useBoardGeometry('game');
 
     return (
         <div className="screen">
@@ -42,7 +43,7 @@ const TutorialScreen = ({ tutorial, onBackToTitle, onStartGame }) => {
             </div>
 
             {/* 盤（左上の空いた角にスコア） */}
-            <div className="table" style={{ '--board-aspect': BOARD_ASPECT }}>
+            <div className="table" style={{ '--board-aspect': boardGeo.aspect }}>
                 <div className="stage">
                     <GameBoard
                         board={tutorial.board}

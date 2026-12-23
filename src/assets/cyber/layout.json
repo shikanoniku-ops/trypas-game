@@ -1,0 +1,228 @@
+{
+ "note": "three.js の座標（x 右・y 上・z 手前）。spots の番号は rules.js の SPOT_COORDINATES と同じ",
+ "unit": "ゲームの座標 10 ＝ 1",
+ "spots": [
+  [
+   0.0,
+   -0.11,
+   -4.1568
+  ],
+  [
+   -1.0,
+   -0.11,
+   -2.4248
+  ],
+  [
+   1.0,
+   -0.11,
+   -2.4248
+  ],
+  [
+   -2.0,
+   -0.11,
+   -0.6928
+  ],
+  [
+   0.0,
+   -0.11,
+   -0.6928
+  ],
+  [
+   2.0,
+   -0.11,
+   -0.6928
+  ],
+  [
+   -3.0,
+   -0.11,
+   1.0392
+  ],
+  [
+   -1.0,
+   -0.11,
+   1.0392
+  ],
+  [
+   1.0,
+   -0.11,
+   1.0392
+  ],
+  [
+   3.0,
+   -0.11,
+   1.0392
+  ],
+  [
+   -4.0,
+   -0.11,
+   2.7712
+  ],
+  [
+   -2.0,
+   -0.11,
+   2.7712
+  ],
+  [
+   0.0,
+   -0.11,
+   2.7712
+  ],
+  [
+   2.0,
+   -0.11,
+   2.7712
+  ],
+  [
+   4.0,
+   -0.11,
+   2.7712
+  ]
+ ],
+ "piece": {
+  "radius": 0.73,
+  "height": 0.3,
+  "scores": {
+   "red": 1,
+   "yellow": 2,
+   "green": 3,
+   "blue": 4,
+   "white": 5
+  }
+ },
+ "marks": {
+  "target_y": -0.108,
+  "ring_y": 0.01,
+  "arrow": "mark_arrow_jump1〜3 は +X へ 1〜3個を飛び越す長さ。向きは Y 軸まわりに回す"
+ },
+ "camera": {
+  "game": {
+   "position": [
+    0.0,
+    21.5,
+    15.6
+   ],
+   "target": [
+    0,
+    0,
+    -0.55
+   ],
+   "fov": 53.13
+  },
+  "menu": {
+   "position": [
+    0.0,
+    4.6,
+    21.0
+   ],
+   "target": [
+    0,
+    4.2,
+    0
+   ],
+   "fov": 43.6
+  }
+ },
+ "menu": {
+  "board_position": [
+   0.0,
+   4.4,
+   -0.0
+  ],
+  "board_rotation_x_deg": 72,
+  "board_scale": 0.62,
+  "halo_position": [
+   0,
+   4.7,
+   -1.3
+  ],
+  "logo_position": [
+   0,
+   10.1,
+   0
+  ],
+  "logo_scale": 0.92
+ },
+ "models": {
+  "board": {
+   "kb": 254,
+   "tris": 8636,
+   "nodes": [
+    "board_body",
+    "board_neon_edge",
+    "board_neon_under",
+    "board_circuit",
+    "board_socket_rings",
+    "board_corner_1",
+    "board_corner_2",
+    "board_corner_3"
+   ]
+  },
+  "pieces": {
+   "kb": 417,
+   "tris": 10278,
+   "nodes": [
+    "piece_red",
+    "piece_yellow",
+    "piece_green",
+    "piece_blue",
+    "piece_white"
+   ]
+  },
+  "marks": {
+   "kb": 99,
+   "tris": 3138,
+   "nodes": [
+    "mark_target",
+    "mark_select",
+    "mark_take",
+    "mark_arrow_jump1",
+    "mark_arrow_jump2",
+    "mark_arrow_jump3"
+   ]
+  },
+  "background": {
+   "kb": 90,
+   "tris": 1134,
+   "nodes": [
+    "bg_floor",
+    "bg_grid",
+    "bg_sun",
+    "bg_city_left",
+    "bg_city_right"
+   ]
+  },
+  "hex_stage": {
+   "kb": 112,
+   "tris": 2860,
+   "nodes": [
+    "bg_hex_stage"
+   ]
+  },
+  "halo": {
+   "kb": 11,
+   "tris": 336,
+   "nodes": [
+    "halo_triangle"
+   ]
+  },
+  "logo": {
+   "kb": 15,
+   "tris": 288,
+   "nodes": [
+    "logo_TRYPAS"
+   ]
+  },
+  "ui_plates": {
+   "kb": 36,
+   "tris": 664,
+   "nodes": [
+    "ui_button_cyan",
+    "ui_button_magenta",
+    "ui_button_small",
+    "ui_score_p1",
+    "ui_score_p2",
+    "ui_panel"
+   ]
+  }
+ }
+}
