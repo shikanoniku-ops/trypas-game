@@ -496,7 +496,9 @@ export class StageEngine {
         // 窓が開いているあいだは、奥の飾りの動きを止める（窓は奥をぼかして重ねるので、動くたびにぼかし直しになる）
         if (document.documentElement.classList.contains('has-modal')) return false;
         const m = this.marks;
-        return this.viewK < 0.99 || Boolean(m.select) || m.targets.length > 0 || m.takes.length > 0 || m.guides.length > 0;
+        // メニューの盤のゆっくりした揺れは、いちばん軽い画質の段（遅い端末）では止める（描き続けないため）
+        const sway = this.viewK < 0.99 && this.tier !== 'low';
+        return sway || Boolean(m.select) || m.targets.length > 0 || m.takes.length > 0 || m.guides.length > 0;
     }
 
     // ---------------------------------------------------------------- HTML の側の様子を読む
