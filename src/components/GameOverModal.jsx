@@ -11,6 +11,7 @@ import '../styles/gameover.css';
  * 足したのは1つだけ：終局の理由の1行（ゲーム画面の知らせと同じ文）を、窓の中にも出す。
  * 窓が開いているあいだは、奥の知らせが読みにくい（「なぜ0点なのか」「なぜ負けたのか」が窓だけでは分からない）ため。
  * 窓の枠と出入りの動きは Modal 部品に任せ、ここでは中身だけを組む。
+ * サイバーパンク3D版で足したのは見た目のためのものだけ：ソロのスコアの枠（包み）と、勝った側の色を窓に伝えるクラス。
  */
 
 // 外側を押しても Esc でも閉じない（元の作りと同じ。ボタンでだけ先へ進む）。
@@ -74,10 +75,13 @@ const OverPanel = ({
             {isSoloMode ? (
                 /* ソロ：スコアが主役。その下に時間 */
                 <div className="over-solo">
-                    <span className="tp-label over-solo__label">SCORE</span>
-                    <motion.span className="over-solo__value" {...heroMotion}>
-                        {scores.p1}
-                    </motion.span>
+                    {/* スコアの枠（見た目のための包み。先手の色でふちが光る） */}
+                    <div className="over-solo__plate tp-cut">
+                        <span className="tp-label over-solo__label">SCORE</span>
+                        <motion.span className="over-solo__value" {...heroMotion}>
+                            {scores.p1}
+                        </motion.span>
+                    </div>
                     <div className="over-time">
                         <span className="tp-label">TIME</span>
                         <Digits className="over-time__value" value={formatTime(elapsedTime)} />
@@ -175,6 +179,10 @@ function GameOverModal({
     // 出す条件（元と同じ）：終局していて、リプレイ中でも、盤面の確認中でもないとき
     const open = phase === 'GAME_OVER' && !isReplaying && !isBoardOverview;
 
+    // 勝った側の色（窓のふちと中の光に使う）。ソロと先手の勝ちは水色、後手・CPU の勝ちは桃色。
+    // 窓は body の直下に出るので、画面の側の手番の色は届かない。窓にクラスを付けて伝える（色は gameover.css）
+    const tone = gameMode === 'SOLO' || winner === 1 ? 'ice' : 'ember';
+
     return (
         <Modal
             open={open}
@@ -183,7 +191,7 @@ function GameOverModal({
             showClose={false}
             title={<span className="tp-label over-title">GAME OVER</span>}
             width="380px"
-            className="over-dialog"
+            className={`over-dialog over-dialog--${tone}`}
             bodyClassName="over-body"
         >
             <OverPanel
