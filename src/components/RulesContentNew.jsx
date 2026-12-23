@@ -35,7 +35,7 @@ const SkullIcon = ({ size = 18 }) => (
     </svg>
 );
 
-// 見本 04_ceramic の「遊び方」：点数の帯と、3枚のカード（はじめに読むまとめ）
+// はじめに読むまとめ（見本の「遊び方」）：点数の帯と、01〜04 の枠
 const QUICK_ORDER = ['RED', 'YELLOW', 'GREEN', 'BLUE', 'WHITE'];
 const QUICK_NAME = { RED: '赤', YELLOW: '黄', GREEN: '緑', BLUE: '青', WHITE: '白' };
 
@@ -78,15 +78,15 @@ const RulesQuick = () => (
             <h4 className="rules-quick__title"><span className="rules-quick__no">03</span>赤がカギ</h4>
             <ul className="rules-quick__list">
                 <li>赤を取ると、もう一度</li>
-                <li>最後の一手で赤を取ると負け</li>
+                <li><span className="rules-nb">最後の一手で</span><span className="rules-nb">赤を取ると負け</span></li>
             </ul>
         </div>
 
         <div className="rules-quick__card tp-cut">
             <h4 className="rules-quick__title"><span className="rules-quick__no">04</span>勝ち負け</h4>
             <ul className="rules-quick__list">
-                <li>動かせるコマがなくなったら終わり</li>
-                <li>最後の一手を打った人の勝ち</li>
+                <li><span className="rules-nb">動かせるコマが</span><span className="rules-nb">なくなったら終わり</span></li>
+                <li><span className="rules-nb">最後の一手を</span><span className="rules-nb">打った人の勝ち</span></li>
             </ul>
         </div>
 
@@ -97,15 +97,19 @@ const RulesQuick = () => (
 /**
  * ルールブックの中身（ルールの窓 RulesModal の中に置く。タイトル画面とゲーム中で同じもの）。
  * 文言と節の順番は、デザイン刷新の前のまま保つ。2026-12-18 の陶器の版で、先頭に見本のまとめ（RulesQuick）を足した。
+ * サイバーパンク3D版（2026-12-23）は、見た目（rules.css）だけを着せ替えた。文言・並び・読み上げは陶器の版と同じ。
  * 高さとスクロールは窓の側が持つ。ここは、幅に合わせて伸び縮みする読みもの。
  *   ・点数は PIECE_SCORES から出す（直書きにしない）
  *   ・絵文字は使わず、Icon と小さな SVG を使う
- *   ・rules-nb は文節のまとまり（狭い幅でも、語の途中で行が折れないようにする）
+ *   ・rules-nb は文節のまとまり（狭い幅でも、語の途中で行が折れないようにする）。
+ *     文節の切れ目で折り返す決まり（word-break: auto-phrase）が効かないブラウザでも、1文字だけ次の行に落ちない。
+ *     本文の行（段落・箇条書き・説明の行。見出しとラベルは別）のうち、いちばん狭い幅（320px）で右の余裕が 12px に満たないものは、
+ *     1行に収まっていても包む（字幅が少し広く出ると最後の1文字が落ちるため）
  */
 const RulesContentNew = () => {
     return (
         <div className="rules-book">
-            {/* はじめに読むまとめ（見本の3枚のカード） */}
+            {/* はじめに読むまとめ（点数の帯と、01〜04 の枠） */}
             <RulesQuick />
 
             {/* ロゴと概要 */}
@@ -127,7 +131,8 @@ const RulesContentNew = () => {
                 <div className="rules-card rules-gist tp-cut">
                     <p>
                         ルールは超シンプル！<br />
-                        5色・合計15個のコマを取り合い、<br />
+                        <span className="rules-nb">5色・合計15個の</span>
+                        <span className="rules-nb">コマを取り合い、</span><br />
                         <span className="rules-nb"><strong className="rules-key">次に動かせる場所が</strong></span>
                         <span className="rules-nb"><strong className="rules-key">なくなった方が負け</strong>です。</span>
                     </p>
@@ -155,12 +160,17 @@ const RulesContentNew = () => {
                             </div>
                             <div className="rules-stack">
                                 <p>
-                                    <span className="rules-nb">盤上から<span className="rules-em">好きなコマを1個</span>取って</span>
+                                    <span className="rules-nb">盤上から</span>
+                                    <span className="rules-em rules-nb">好きなコマを1個</span>
+                                    <span className="rules-nb">取って</span>
                                     <span className="rules-nb">自分の得点にします。</span>
                                 </p>
                                 <p className="rules-note rules-note--warn">
                                     <Icon name="warn" size={14} className="rules-note__icon" />
-                                    <span>最初に「赤コマ」は取れません！</span>
+                                    <span>
+                                        <span className="rules-nb">最初に「赤コマ」は</span>
+                                        <span className="rules-nb">取れません！</span>
+                                    </span>
                                 </p>
                             </div>
                         </div>
@@ -177,13 +187,15 @@ const RulesContentNew = () => {
                                 <h4 className="rules-step__title">コマの移動</h4>
                             </div>
                             <p>
-                                条件を満たしてジャンプ！<br />飛び越えたコマをGETします。
+                                条件を満たしてジャンプ！<br />
+                                <span className="rules-nb">飛び越えたコマを</span>
+                                <span className="rules-nb">GETします。</span>
                             </p>
                             <ul className="rules-list rules-list--fine">
                                 <li><strong className="rules-em">直線方向</strong>（横・斜め）に動く</li>
                                 <li>間のコマを <strong className="rules-em">1～3個</strong> 飛び越える</li>
                                 <li>必ず <strong className="rules-em">空いている穴</strong> に着地する</li>
-                                <li><strong className="rules-em">着地した手前</strong>のコマが得点になる</li>
+                                <li><span className="rules-nb"><strong className="rules-em">着地した手前</strong>のコマが</span><span className="rules-nb">得点になる</span></li>
                             </ul>
                         </div>
                     </li>
@@ -205,7 +217,12 @@ const RulesContentNew = () => {
                                     <span className="rules-nb"><strong className="rules-key">なくなった時点</strong>で</span>
                                     <span className="rules-nb">ゲーム終了！</span>
                                 </p>
-                                <p className="rules-note rules-note--ice">★最後の一手を打った人の勝利です</p>
+                                <p className="rules-note rules-note--ice">
+                                    <span>
+                                        <span className="rules-nb">★最後の一手を</span>
+                                        <span className="rules-nb">打った人の勝利です</span>
+                                    </span>
+                                </p>
                             </div>
                         </div>
                     </li>
@@ -221,12 +238,19 @@ const RulesContentNew = () => {
                         {/* 勝者 */}
                         <div className="rules-score__row">
                             <dt className="tp-label tp-cut rules-tag rules-tag--win">WINNER</dt>
-                            <dd className="rules-score__text">獲得スコアを<span className="rules-em">そのまま</span>表示</dd>
+                            <dd className="rules-score__text">
+                                <span className="rules-nb">獲得スコアを</span>
+                                <span className="rules-nb"><span className="rules-em">そのまま</span>表示</span>
+                            </dd>
                         </div>
                         {/* 敗者 */}
                         <div className="rules-score__row">
                             <dt className="tp-label tp-cut rules-tag">LOSER</dt>
-                            <dd className="rules-score__text">スコアは <strong className="rules-em">0点</strong> になる</dd>
+                            {/* 「スコアは」のあとの半角の空きは、まとまりの外に置く（そこで折り返したとき、行の終わりに空きが残らない） */}
+                            <dd className="rules-score__text">
+                                <span className="rules-nb">スコアは</span>{' '}
+                                <span className="rules-nb"><strong className="rules-em">0点</strong> になる</span>
+                            </dd>
                         </div>
                     </dl>
                 </div>
@@ -262,7 +286,7 @@ const RulesContentNew = () => {
                 </table>
             </section>
 
-            {/* 赤コマの特殊ルール（大事な決まり。金色の細い線で囲む） */}
+            {/* 赤コマの特殊ルール（大事な決まり。桃色のふちで囲む） */}
             <section className="rules-red tp-cut">
                 <header className="rules-red__head">
                     <span className="rules-red__piece">
@@ -331,7 +355,7 @@ const RulesContentNew = () => {
                                 <span>勝利条件</span>
                             </h4>
                             <ul className="rules-list">
-                                <li>相手を「手詰まり」にさせる</li>
+                                <li><span className="rules-nb">相手を「手詰まり」に</span><span className="rules-nb">させる</span></li>
                             </ul>
                         </div>
                         <div className="rules-card rules-cond tp-cut">
@@ -340,7 +364,7 @@ const RulesContentNew = () => {
                                 <span>敗北条件</span>
                             </h4>
                             <ul className="rules-list">
-                                <li>自分の番で動かせる場所がない</li>
+                                <li><span className="rules-nb">自分の番で</span><span className="rules-nb">動かせる場所がない</span></li>
                                 <li><span className="rules-em">最後の一手</span>で赤コマを取る</li>
                                 <li className="rules-list__note">※負け＝０点となる</li>
                             </ul>
@@ -367,7 +391,12 @@ const RulesContentNew = () => {
                             <span className="rules-nb">そのまま</span>
                             <span className="rules-nb">スコアになります。</span>
                         </p>
-                        <p className="rules-note rules-note--warn">※赤コマを最後に取った場合は0点になります</p>
+                        <p className="rules-note rules-note--warn">
+                            <span>
+                                <span className="rules-nb">※赤コマを最後に取った</span>
+                                <span className="rules-nb">場合は0点になります</span>
+                            </span>
+                        </p>
                     </div>
 
                     <div className="rules-card rules-goal tp-cut">

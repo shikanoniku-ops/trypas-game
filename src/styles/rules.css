@@ -1,21 +1,27 @@
 /* ============================================================
-   ルールブック（RulesContentNew）
+   ルールブック（RulesContentNew）｜サイバーパンク3D版
    ルールの窓（RulesModal）の中に置く読みもの。高さとスクロールは窓の側が持つので、
-   ここでは幅に合わせて伸び縮みするだけ（375px の画面で、中身の幅は 300px ほど）。
-   並び：ロゴと概要 → 対戦の流れ（STEP 01〜03・スコア表示）→ コマの点数 →
-         赤コマの特殊ルール → 対戦モード → ソロプレイ → クレジット
+   ここでは幅に合わせて伸び縮みするだけ（375px の画面で中身の幅は 300px ほど、320px では 250px ほど）。
+   並び：はじめに読むまとめ（点数の帯・01〜04 の枠）→ ロゴと概要 → 対戦の流れ（STEP 01〜03・スコア表示）→
+         コマの点数 → 赤コマの特殊ルール → 対戦モード → ソロプレイ → クレジット
    色は tokens.css の変数だけ。コマの5色は Piece の中だけで使う。
-   動きは付けない（読むための面なので、じっとしている）。
+   色の役割：水色（--ice）＝枠・番号・見出しのしるし／琥珀（--brass）＝点と勝ちのしるし／
+             桃色（--ember）＝赤コマの決まり／--warn ＝注意の1行／--danger ＝「負け」の下線
+   板は ui.css の .tp-cut（濃紺の面に水色の細いふち）。くわしいルールの枠は、一段沈めた紫がかった面。
+   動きは付けない（読むための面なので、じっとしている）。光は、文字の影と枠の内側のにじみだけ。
    強く光らせるのは「TRYPAS!」の1か所だけ。
    ui.css の決まり（.tp-cut・.tp-label）を上書きする所は、クラスを2つ重ねて書く
    （読み込みの順番に頼らない）。
    ============================================================ */
 
-/* ---- 全体：本文は 14px・行間 1.75。節と節のあいだは広く取る ---- */
+/* ---- 全体：本文は 15px・行間 1.75。節と節のあいだは広く取る ---- */
 .rules-book {
+  /* 図と点数の帯のコマ1つの大きさ */
+  --d: clamp(36px, 11vw, 46px);
+
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 30px;
   padding: 2px 0 4px;
   font-family: var(--font-body);
   font-size: var(--fs-body);
@@ -23,7 +29,7 @@
   line-height: 1.75;
   letter-spacing: 0.02em;
   text-align: left;
-  color: rgb(var(--text-rgb) / 0.82);
+  color: rgb(var(--text-rgb) / 0.88);
   /* 行の頭に「ー」や小さな「っ」が来ないようにし、対応しているブラウザでは文節の切れ目で折り返す */
   line-break: strict;
   word-break: auto-phrase;
@@ -55,12 +61,12 @@
   color: var(--text);
 }
 
-/* いちばん大事な言い回し：太字に、アクセントの細い下線 */
+/* いちばん大事な言い回し：太字に、水色の細い下線 */
 .rules-key {
   font-weight: 700;
   color: var(--text);
   text-decoration-line: underline;
-  text-decoration-color: rgb(var(--ice-rgb) / 0.65);
+  text-decoration-color: rgb(var(--ice-rgb) / 0.75);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.36em;
 }
@@ -74,6 +80,254 @@
   color: var(--ice);
 }
 
+/* ---- 箇条書きの記号（水色の小さな三角。まとめの枠と、くわしいルールで同じ形） ---- */
+.rules-quick__list > li,
+.rules-list > li {
+  position: relative;
+  padding-left: 15px;
+}
+
+.rules-quick__list > li::before,
+.rules-list > li::before {
+  content: '';
+  position: absolute;
+  /* 1行めのまん中（行間の半分）から、三角の高さの半分だけ上 */
+  top: calc(var(--lh) * 0.5em - 3.5px);
+  left: 1px;
+  border-style: solid;
+  border-width: 3.5px 0 3.5px 5px;
+  border-color: transparent transparent transparent rgb(var(--ice-rgb) / 0.9);
+}
+
+/* ============================================================
+   はじめに読むまとめ（点数の帯と、01〜04 の枠）
+   ============================================================ */
+.rules-quick {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---- 点数の帯：5色のチップ。見出しの両わきに、琥珀の小さなひし形（点のしるし） ---- */
+.rules-quick__points {
+  padding: 12px 10px 15px;
+  text-align: center;
+}
+
+.rules-quick__points.tp-cut {
+  --fill: var(--plate-raised);
+}
+
+.rules-quick__caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: var(--fs-lead);
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--navy);
+  text-shadow: 0 0 10px rgb(var(--ice-rgb) / 0.45);
+}
+
+.rules-quick__caption::before,
+.rules-quick__caption::after {
+  content: '';
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--brass);
+  box-shadow: 0 0 6px rgb(var(--brass-rgb) / 0.8);
+}
+
+.rules-quick__row {
+  display: flex;
+  justify-content: center;
+  gap: clamp(8px, 3vw, 16px);
+}
+
+.rules-quick__piece {
+  position: relative;
+  flex-shrink: 0;
+  display: block;
+  width: var(--d);
+  height: var(--d);
+}
+
+/* ---- 01〜04 の枠：大きな番号と見出しの段、その下に決まりを1〜2行 ---- */
+.rules-quick__card {
+  padding: 11px 16px 15px;
+}
+
+/* 見出しの段。下の罫の左はしに、短い水色の線を1本（窓の見出しと同じ調子） */
+.rules-quick__title {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid rgb(var(--line-rgb) / 0.8);
+  font-size: clamp(1.125rem, 5.4vw, 1.3125rem);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.05em;
+  color: var(--navy);
+}
+
+.rules-quick__title::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 40px;
+  height: 2px;
+  background: var(--ice);
+  box-shadow: 0 0 8px rgb(var(--ice-rgb) / 0.8);
+}
+
+/* 番号：機械の書体（Chakra Petch）の大きな数字。水色に淡く光る */
+.rules-quick__no {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ice);
+  text-shadow: 0 0 12px rgb(var(--ice-rgb) / 0.6);
+}
+
+/* 決まりの文（1行のものと、箇条書き） */
+.rules-quick__text,
+.rules-quick__list {
+  --lh: 1.6;
+  margin-top: 10px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: var(--lh);
+  color: var(--text);
+}
+
+.rules-quick__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* ---- 図：青4が緑3を越えて、空いた穴へ ----
+   沈んだ小さな盤の上に、コマ置きをつなぐ水色の線。印は盤の上と同じ
+   （動かすコマ＝白い輪／取るコマ＝琥珀の破線の輪／着地する穴＝水色の二重の輪） */
+.rules-quick__diagram {
+  /* コマとコマのあいだ／盤の上の余白（矢印の通り道） */
+  --g: clamp(16px, 6vw, 26px);
+  --top: 28px;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--g);
+  margin-top: 13px;
+  padding: var(--top) 0 13px;
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--radius);
+  background: rgb(var(--ink-rgb) / 0.5);
+  color: var(--navy);
+}
+
+/* コマ置きをつなぐ線（コマと穴の下を通る） */
+.rules-quick__diagram::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(var(--top) + var(--d) / 2);
+  width: calc(2 * var(--d) + 2 * var(--g));
+  height: 1px;
+  transform: translateX(-50%);
+  background: rgb(var(--ice-rgb) / 0.55);
+}
+
+.rules-quick__diagram .rules-quick__piece::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
+
+/* 動かすコマ（青4） */
+.rules-quick__diagram .rules-quick__piece:first-child::after {
+  border: 2px solid var(--navy);
+  box-shadow: 0 0 8px rgb(var(--ice-rgb) / 0.8);
+}
+
+/* 取るコマ（緑3） */
+.rules-quick__diagram .rules-quick__piece + .rules-quick__piece::after {
+  border: 2px dashed var(--brass);
+}
+
+/* 着地する穴 */
+.rules-quick__hole {
+  position: relative;
+  flex-shrink: 0;
+  width: var(--d);
+  height: var(--d);
+  border: 2px solid var(--ice);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, transparent 0 40%, rgb(var(--ice-rgb) / 0.9) 46% 56%, transparent 62%),
+    var(--ink);
+  box-shadow: 0 0 10px rgb(var(--ice-rgb) / 0.7), inset 0 0 8px rgb(var(--ice-rgb) / 0.4);
+}
+
+/* 弧の矢印（青4の右上から、穴の左上へ） */
+.rules-quick__arrow {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--top) - 20px);
+  width: calc(2 * var(--d) + 2 * var(--g));
+  height: 34px;
+  transform: translateX(-46%);
+  overflow: visible;
+  filter: drop-shadow(0 0 3px rgb(var(--ice-rgb) / 0.9));
+}
+
+/* ---- 「くわしいルール」：両わきに細い線を引いた、区切りの一言 ---- */
+.rules-quick__more {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: var(--fs-label);
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.rules-quick__more::before,
+.rules-quick__more::after {
+  content: '';
+  flex: 1 1 0;
+  height: 1px;
+}
+
+.rules-quick__more::before {
+  background: linear-gradient(90deg, transparent, rgb(var(--ice-rgb) / 0.5));
+}
+
+.rules-quick__more::after {
+  background: linear-gradient(90deg, rgb(var(--ice-rgb) / 0.5), transparent);
+}
+
+/* ============================================================
+   くわしいルール
+   ============================================================ */
+
 /* ---- 冒頭：ロゴと概要 ---- */
 .rules-intro {
   display: flex;
@@ -83,7 +337,7 @@
 
 .rules-intro__logo {
   align-self: center;
-  margin: 8px 0 12px;
+  margin: 2px 0 12px;
 }
 
 .rules-intro__title {
@@ -91,10 +345,10 @@
   align-items: flex-start;
   gap: 10px;
   font-size: var(--fs-lead);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.5;
   letter-spacing: 0.05em;
-  color: var(--text);
+  color: var(--navy);
 }
 
 .rules-intro__icon {
@@ -110,7 +364,7 @@
   gap: 12px;
 }
 
-/* 節の見出し：アイコン・日本語の見出し・（あれば）英字のラベル・右へ伸びて消える細い線 */
+/* 節の見出し：アイコン・日本語の見出し・（あれば）英字のラベル・右へ伸びて消える水色の細い線 */
 .rules-head {
   display: flex;
   flex-wrap: wrap;
@@ -126,10 +380,10 @@
 .rules-head__title {
   flex-shrink: 0;
   font-size: var(--fs-lead);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.4;
   letter-spacing: 0.06em;
-  color: var(--text);
+  color: var(--navy);
 }
 
 .rules-head__label {
@@ -141,28 +395,27 @@
   flex: 1 1 0;
   min-width: 8px;
   height: 1px;
-  background: linear-gradient(90deg, rgb(var(--line-rgb)) 0%, rgb(var(--line-rgb)) 55%, transparent 100%);
+  background: linear-gradient(90deg, rgb(var(--ice-rgb) / 0.6) 0%, rgb(var(--ice-rgb) / 0.25) 55%, transparent 100%);
 }
 
-/* ---- カード（角を落とした枠。ui.css の .tp-cut と組で使う。面は一段暗く沈める） ---- */
+/* ---- カード（ui.css の .tp-cut と組で使う。まとめの枠より一段沈めた面に、少し控えめな水色のふち） ---- */
 .rules-card {
   min-width: 0;
 }
 
 .rules-card.tp-cut {
-  --c: var(--cut);
-  --fill: rgb(var(--ink-rgb) / 0.4);
+  --edge: rgb(var(--ice-rgb) / 0.6);
+  --fill: rgb(var(--ink-rgb) / 0.42);
 }
 
-/* ルールをひとことで言う枠（アクセントの細い線） */
+/* ルールをひとことで言う枠（面に水色をごく淡くのせる） */
 .rules-gist {
   padding: 13px 16px 14px;
-  color: rgb(var(--text-rgb) / 0.92);
+  color: rgb(var(--text-rgb) / 0.94);
 }
 
 .rules-gist.tp-cut {
-  --edge: rgb(var(--ice-rgb) / 0.42);
-  --fill: linear-gradient(180deg, rgb(var(--ice-rgb) / 0.08) 0%, rgb(var(--ice-rgb) / 0.02) 100%), rgb(var(--ink-rgb) / 0.4);
+  --fill: linear-gradient(180deg, rgb(var(--ice-rgb) / 0.1) 0%, rgb(var(--ice-rgb) / 0.02) 100%), rgb(var(--ink-rgb) / 0.42);
 }
 
 /* ---- 対戦の流れ：STEP のカードを縦に並べ、短い線でつなぐ ---- */
@@ -187,7 +440,7 @@
   left: 34px;
   width: 1px;
   height: 12px;
-  background: rgb(var(--ice-rgb) / 0.5);
+  background: rgb(var(--ice-rgb) / 0.6);
 }
 
 .rules-step {
@@ -215,24 +468,25 @@
   color: var(--ice);
 }
 
-/* 番号は大きく、細く、静かに */
+/* 番号は、まとめの枠と同じ大きな数字（水色に淡く光る） */
 .rules-step__num {
   font-family: var(--font-display);
   font-size: 2rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 0.82;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
+  color: var(--ice);
+  text-shadow: 0 0 12px rgb(var(--ice-rgb) / 0.6);
 }
 
 .rules-step__title {
   min-width: 0;
-  font-size: 0.9375rem;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 800;
   line-height: 1.3;
   letter-spacing: 0.05em;
-  color: var(--text);
+  color: var(--navy);
 }
 
 /* 本文と、そのすぐ下に付く補足の1行を、近くにまとめる */
@@ -259,37 +513,23 @@
   margin-top: calc(0.8em - 7px);
 }
 
-/* 注意（金色の文字と線。面は塗らない） */
+/* 注意（--warn の文字。面は塗らない） */
 .rules-note--warn {
   color: var(--warn);
 }
 
-/* 決め手になる一言（アクセント） */
+/* 決め手になる一言（水色） */
 .rules-note--ice {
   color: var(--ice);
 }
 
-/* ---- 箇条書き（記号は小さな三角） ---- */
+/* ---- 箇条書き（記号の形は、上の「箇条書きの記号」） ---- */
 .rules-list {
+  --lh: 1.7;
   display: flex;
   flex-direction: column;
   gap: 3px;
-  line-height: 1.7;
-}
-
-.rules-list > li {
-  position: relative;
-  padding-left: 15px;
-}
-
-.rules-list > li::before {
-  content: '';
-  position: absolute;
-  top: calc(0.85em - 3.5px);
-  left: 1px;
-  border-style: solid;
-  border-width: 3.5px 0 3.5px 5px;
-  border-color: transparent transparent transparent rgb(var(--ice-rgb) / 0.8);
+  line-height: var(--lh);
 }
 
 /* 箇条書きの中の注記（※の行。記号は付けない） */
@@ -307,8 +547,8 @@
 /* STEP 02 の条件（細い線で本文と分け、少し小さな文字で） */
 .rules-list--fine {
   padding-top: 10px;
-  border-top: 1px solid rgb(var(--line-rgb) / 0.6);
-  font-size: 0.8125rem;
+  border-top: 1px solid rgb(var(--line-rgb) / 0.8);
+  font-size: var(--fs-label);
 }
 
 /* ---- スコア表示（WINNER／LOSER） ---- */
@@ -328,10 +568,10 @@
   align-items: center;
   gap: 8px;
   font-size: var(--fs-body);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.4;
   letter-spacing: 0.05em;
-  color: var(--text);
+  color: var(--navy);
 }
 
 .rules-score__icon {
@@ -349,17 +589,17 @@
   align-items: center;
   gap: 12px;
   padding: 9px 0;
-  border-top: 1px solid rgb(var(--line-rgb) / 0.6);
+  border-top: 1px solid rgb(var(--line-rgb) / 0.8);
 }
 
 .rules-score__text {
   min-width: 0;
   font-weight: 500;
   line-height: 1.5;
-  color: rgb(var(--text-rgb) / 0.9);
+  color: rgb(var(--text-rgb) / 0.92);
 }
 
-/* 小さな札（WINNER は金色の線、LOSER は控えめな線。面は塗らない） */
+/* 小さな札（WINNER は琥珀のふちと文字、LOSER は控えめなふち） */
 .rules-tag {
   flex-shrink: 0;
   min-width: 64px;
@@ -369,30 +609,32 @@
 
 .rules-tag.tp-cut {
   --c: 4px;
-  --edge: rgb(var(--muted-rgb) / 0.45);
+  --edge: rgb(var(--muted-rgb) / 0.5);
   --fill: transparent;
+  box-shadow: none;
 }
 
 .rules-tag--win.tp-cut {
-  --edge: rgb(var(--warn-rgb) / 0.6);
+  --edge: rgb(var(--brass-rgb) / 0.85);
+  --fill: rgb(var(--brass-rgb) / 0.12);
 }
 
 .rules-tag.rules-tag--win {
-  color: var(--warn);
+  color: var(--brass);
 }
 
-/* ---- コマの点数（表：コマ・色の名前・点数。行は細い線で分ける） ---- */
+/* ---- コマの点数（表：コマ・色の名前・点数。行は細い線で分ける。単位は琥珀） ---- */
 .rules-points {
   width: 100%;
   border-collapse: collapse;
 }
 
 .rules-points__row {
-  border-bottom: 1px solid rgb(var(--line-rgb) / 0.7);
+  border-bottom: 1px solid rgb(var(--line-rgb) / 0.8);
 }
 
 .rules-points__row:first-child {
-  border-top: 1px solid rgb(var(--line-rgb) / 0.7);
+  border-top: 1px solid rgb(var(--line-rgb) / 0.8);
 }
 
 .rules-points__head {
@@ -411,12 +653,12 @@
 .rules-points__piece {
   flex-shrink: 0;
   display: block;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
 }
 
 .rules-points__name {
-  font-size: 0.9375rem;
+  font-size: var(--fs-body);
   line-height: 1;
   letter-spacing: 0.08em;
   color: var(--text);
@@ -433,10 +675,10 @@
 .rules-points__num {
   font-family: var(--font-display);
   font-size: 1.625rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
+  color: var(--navy);
 }
 
 .rules-points__unit {
@@ -445,19 +687,19 @@
   font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: var(--track-mid);
-  color: var(--muted);
+  color: var(--brass);
 }
 
-/* ---- 赤コマの特殊ルール（大事な決まり。金色の細い線で囲み、面は金色で塗らない） ---- */
+/* ---- 赤コマの特殊ルール（大事な決まり。桃色のふちで囲み、面に桃色をごく淡くのせる） ---- */
 .rules-red {
   display: flex;
   flex-direction: column;
 }
 
 .rules-red.tp-cut {
-  --c: 14px;
-  --edge: rgb(var(--warn-rgb) / 0.55);
-  --fill: rgb(var(--ink-rgb) / 0.22);
+  --edge: rgb(var(--ember-rgb) / 0.85);
+  --fill: linear-gradient(180deg, rgb(var(--ember-rgb) / 0.12) 0%, rgb(var(--ember-rgb) / 0.03) 100%), rgb(var(--ink-rgb) / 0.42);
+  box-shadow: inset 0 0 16px rgb(var(--ember-rgb) / 0.14);
 }
 
 .rules-red__head {
@@ -465,14 +707,14 @@
   align-items: center;
   gap: 12px;
   padding: 13px 16px 12px 18px;
-  border-bottom: 1px solid rgb(var(--warn-rgb) / 0.22);
+  border-bottom: 1px solid rgb(var(--ember-rgb) / 0.35);
 }
 
 .rules-red__piece {
   flex-shrink: 0;
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
 }
 
 .rules-red__body {
@@ -496,7 +738,7 @@
   font-weight: 500;
 }
 
-/* 「TRYPAS!」：盤の上に出る演出と同じ形（細い2本の線のあいだに、斜めの太い字）。
+/* 「TRYPAS!」：細い2本の水色の線のあいだに、ロゴと同じ斜めの太い字。
    このルールブックで強く光らせるのは、ここだけ */
 .rules-call__shout {
   position: relative;
@@ -511,10 +753,10 @@
   /* 字間の分だけ左に寄って見えるのを戻す */
   text-indent: 0.06em;
   white-space: nowrap;
-  color: var(--text);
+  color: var(--navy);
   text-shadow:
-    0 0 0.16em rgb(var(--ice-rgb) / 0.8),
-    0 0 0.6em rgb(var(--ice-rgb) / 0.4);
+    0 0 0.16em rgb(var(--ice-rgb) / 0.85),
+    0 0 0.6em rgb(var(--ice-rgb) / 0.45);
 }
 
 .rules-call__shout::before,
@@ -524,7 +766,7 @@
   left: 6%;
   right: 6%;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(var(--ice-rgb) / 0.6) 22%, rgb(var(--ice-rgb) / 0.6) 78%, transparent);
+  background: linear-gradient(90deg, transparent, rgb(var(--ice-rgb) / 0.7) 22%, rgb(var(--ice-rgb) / 0.7) 78%, transparent);
 }
 
 .rules-call__shout::before {
@@ -536,33 +778,35 @@
 }
 
 .rules-call__again {
-  font-size: 0.9375rem;
+  font-size: var(--fs-body);
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: 0.04em;
   color: var(--text);
 }
 
-/* 金色の言い回し（細い下線） */
+/* 琥珀の言い回し（もう一回＝得になること。細い下線） */
 .rules-gold {
   margin-left: 0.3em;
-  color: var(--warn);
+  color: var(--brass);
   text-decoration-line: underline;
-  text-decoration-color: rgb(var(--warn-rgb) / 0.7);
+  text-decoration-color: rgb(var(--brass-rgb) / 0.75);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.36em;
 }
 
-/* Rule 01・Rule 02 のカード：左に丸い線のアイコン、右にラベルと決まり */
+/* Rule 01・Rule 02 のカード：左に丸い線のアイコン（桃色）、右にラベルと決まり */
 .rules-rule {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 10px 12px;
 }
 
 .rules-rule.tp-cut {
   --c: 8px;
+  --edge: rgb(var(--ember-rgb) / 0.5);
+  box-shadow: none;
 }
 
 .rules-rule__icon {
@@ -571,9 +815,10 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border: 1px solid rgb(var(--warn-rgb) / 0.4);
+  border: 1px solid rgb(var(--ember-rgb) / 0.7);
   border-radius: 50%;
-  color: var(--warn);
+  background: rgb(var(--ember-rgb) / 0.12);
+  color: var(--ember);
 }
 
 .rules-rule__body {
@@ -589,7 +834,7 @@
   color: var(--text);
 }
 
-/* 「負け」：取り返しのつかない結果なので、赤の細い下線だけ引く */
+/* 「負け」：取り返しのつかない結果なので、--danger の細い下線だけ引く */
 .rules-lose {
   margin-left: 0.25em;
   text-decoration-line: underline;
@@ -602,7 +847,7 @@
 .rules-modes {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 30px;
 }
 
 /* 勝利条件・敗北条件のカード */
@@ -633,9 +878,9 @@
   color: var(--muted);
 }
 
-/* 勝利は金色（結果の印） */
+/* 勝利は琥珀（勝ちのしるし） */
 .rules-cond__title--win {
-  color: var(--warn);
+  color: var(--brass);
 }
 
 /* 「完全決着」：両わきに細い線を引いた、小さな一言 */
@@ -658,14 +903,14 @@
 }
 
 .rules-final::before {
-  background: linear-gradient(90deg, transparent, rgb(var(--line-rgb)));
+  background: linear-gradient(90deg, transparent, rgb(var(--ice-rgb) / 0.45));
 }
 
 .rules-final::after {
-  background: linear-gradient(90deg, rgb(var(--line-rgb)), transparent);
+  background: linear-gradient(90deg, rgb(var(--ice-rgb) / 0.45), transparent);
 }
 
-/* ソロの目標（最高点。金色の細い線で囲む） */
+/* ソロの目標（最高点。琥珀のふちで囲み、面に琥珀をごく淡くのせる） */
 .rules-goal {
   display: flex;
   flex-direction: column;
@@ -677,31 +922,35 @@
 
 .rules-goal.tp-cut {
   --c: 12px;
-  --edge: rgb(var(--warn-rgb) / 0.45);
+  --edge: rgb(var(--brass-rgb) / 0.8);
+  --fill: linear-gradient(180deg, rgb(var(--brass-rgb) / 0.1) 0%, rgb(var(--brass-rgb) / 0.02) 100%), rgb(var(--ink-rgb) / 0.42);
+  box-shadow: inset 0 0 14px rgb(var(--brass-rgb) / 0.12);
 }
 
 .rules-goal .rules-goal__label {
-  color: var(--warn);
+  color: var(--brass);
 }
 
-/* 最高点は、大きく細い数字で */
+/* 最高点は、大きな数字で（琥珀に淡く光る） */
 .rules-goal__score {
   display: flex;
   align-items: baseline;
   gap: 6px;
   font-family: var(--font-display);
   font-size: 3.25rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 0.9;
   font-variant-numeric: tabular-nums;
   color: var(--text);
+  text-shadow: 0 0 14px rgb(var(--brass-rgb) / 0.6);
 }
 
 .rules-goal__unit {
   font-size: var(--fs-label);
   font-weight: 600;
   letter-spacing: var(--track-mid);
-  color: var(--muted);
+  color: var(--brass);
+  text-shadow: none;
 }
 
 .rules-goal__mission {
@@ -712,169 +961,61 @@
   justify-content: center;
   gap: 2px 8px;
   padding-top: 10px;
-  border-top: 1px solid rgb(var(--line-rgb) / 0.7);
+  border-top: 1px solid rgb(var(--brass-rgb) / 0.3);
   font-size: var(--fs-label);
   line-height: 1.5;
-  color: rgb(var(--text-rgb) / 0.86);
+  color: rgb(var(--text-rgb) / 0.9);
 }
 
 .rules-goal .rules-goal__tag {
-  color: var(--warn);
+  color: var(--brass);
 }
 
 /* ---- クレジット ---- */
 .rules-credit {
   padding-top: 16px;
-  border-top: 1px solid rgb(var(--line-rgb) / 0.7);
+  border-top: 1px solid rgb(var(--line-rgb) / 0.8);
   font-family: var(--font-display);
   font-size: var(--fs-micro);
   font-weight: 500;
   line-height: 1.4;
   letter-spacing: var(--track-wide);
   text-align: center;
-  color: rgb(var(--muted-rgb) / 0.85);
-}
-
-/* ---- はじめに読むまとめ（見本 04_ceramic の「遊び方」：点数の帯と3枚のカード） ---- */
-.rules-quick {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.rules-quick__points {
-  padding: 12px 10px 16px;
-  text-align: center;
-}
-
-.rules-quick__caption {
-  margin: 0 0 8px;
-  font-size: 1.125rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: var(--navy);
-}
-
-.rules-quick__row {
-  display: flex;
-  justify-content: center;
-  gap: clamp(8px, 3vw, 16px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rules-quick__piece {
-  display: block;
-  width: clamp(38px, 11vw, 48px);
-  height: clamp(38px, 11vw, 48px);
-}
-
-.rules-quick__card {
-  padding: 14px 16px 16px;
-}
-
-.rules-quick__title {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0;
-  font-size: clamp(1.25rem, 5.6vw, 1.4375rem);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: var(--navy);
-}
-
-.rules-quick__no {
-  padding: 2px 9px;
-  border-radius: 7px;
-  background: var(--navy-deep);
-  font-family: var(--font-logo);
-  font-size: 1.1875rem;
-  font-weight: 900;
-  letter-spacing: 0.02em;
-  color: #fff;
-}
-
-.rules-quick__text {
-  margin: 8px 0 0 calc(2.4em + 14px);
-  font-size: 1rem;
-  font-weight: 700;
-  color: #222;
-}
-
-.rules-quick__list {
-  margin: 8px 0 0 calc(1.2em + 14px);
-  padding: 0;
-  list-style: none;
-}
-
-.rules-quick__list li {
-  position: relative;
-  padding-left: 18px;
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.6;
-  color: #222;
-}
-
-.rules-quick__list li::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 0.62em;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--navy-deep);
-}
-
-/* 図：青4が緑3を越えて、空いた穴へ */
-.rules-quick__diagram {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(14px, 6vw, 26px);
-  margin-top: 16px;
-  padding-top: 18px;
-  color: var(--navy-deep);
-}
-
-.rules-quick__hole {
-  width: clamp(38px, 11vw, 48px);
-  height: clamp(38px, 11vw, 48px);
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: inset 0 0 0 2.5px var(--navy-deep), 0 3px 0 #ddd2c0;
-}
-
-.rules-quick__arrow {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: calc(2 * clamp(38px, 11vw, 48px) + 2 * clamp(14px, 6vw, 26px));
-  height: 34px;
-  transform: translateX(-46%);
-  overflow: visible;
-}
-
-.rules-quick__more {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 10px 0 0;
-  font-size: var(--fs-label);
-  font-weight: 800;
-  letter-spacing: 0.1em;
   color: var(--muted);
 }
 
-.rules-quick__more::before,
-.rules-quick__more::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: rgb(var(--line-rgb));
+/* ============================================================
+   背の低い画面（横向きのスマートフォン）
+   窓の見出しと下のボタンを低くして、読む所に高さを回す（ボタンは 46px。タイトル画面の横向きと同じ）。
+   窓の部品（ui.css）の決まりを、ルールの窓（.rules-modal）の中だけで上書きする
+   ============================================================ */
+@media (max-height: 440px) {
+  .rules-modal .tp-modal__head {
+    padding-top: 8px;
+    padding-bottom: 7px;
+  }
+
+  /* 下の余白は --pad-b で変える（続きがあるしるしの帯が、この値に合わせて伸びる） */
+  .rules-modal .tp-modal__body {
+    --pad-b: 12px;
+    padding-top: 12px;
+  }
+
+  /* 続きがあるしるしの帯を、矢印が読める字の上に重ならない高さにする。
+     窓の部品の決まり（20px + --pad-b）のままだと、ここでは帯が 32px になり、矢印の線の上端
+     （本文の下端から 21〜23px）で帯の濃さが 0.45〜0.55 しかない。34px + --pad-b（46px）なら、
+     同じ所で 0.81〜0.88（縦向きは 0.94）。帯は上へだけ伸びるので、本文の送れる長さは変わらない */
+  .rules-modal .tp-modal__more::before {
+    height: calc(34px + var(--pad-b));
+  }
+
+  .rules-modal .tp-modal__foot {
+    padding-top: 8px;
+    padding-bottom: 12px;
+  }
+
+  .rules-modal .tp-modal__foot .tp-btn--lg {
+    min-height: 46px;
+    font-size: 1.125rem;
+  }
 }
