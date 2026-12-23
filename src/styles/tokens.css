@@ -1,0 +1,150 @@
+/* ============================================================
+   TRYPAS のデザインの決まり（色・文字・奥行き）
+
+   考え方：サイバーパンク3D（2026-12-23 に陶器の版から別の版として作成）。
+           近代的だけれど、少し懐かしい。夕暮れの紫の空、遠くの夕日、青と桃色の格子の床。
+           その上に、ネオンのふちを持つ濃紺の盤と、数字の入ったチップが立体で置いてある。
+           板（パネル・ボタン・窓）は、角を斜めに落とした濃紺の面に、水色か桃色の細いふち。
+           地は夕暮れの紫。黒一色の地にはしない（強すぎる・怖い印象になるため）。
+   見本：blender/export/preview（preview_menu.png・preview_game.png）と、比較案の 02_neon
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- 色（まわりの色。コマの5色は下に別で持つ） ---- */
+  --ink: #1b0e44;      /* 沈んだ面（くぼみ・帯の下地）。いちばん暗い所も紫 */
+  --panel: #0c2350;    /* 板の面（濃紺） */
+  --line: #3a57a8;     /* 罫・ふち（板に沈んだ線） */
+  --text: #eef4ff;     /* 文字（青みのある白） */
+  --muted: #b3bfe6;    /* 控えめな文字・ラベル */
+  --navy: #e3f7ff;     /* 見出しの色（変数名は前の版のまま。この版では、明るい水色がかった白） */
+  --navy-deep: #9fe9ff;
+  --ice: #2fe0ff;      /* アクセント：先手（YOU・P1）と、押せるもの（水色のネオン） */
+  --ember: #ff5cc8;    /* 後手（CPU・P2）の色（桃色のネオン） */
+  --brass: #ffb347;    /* 琥珀（点が入る印・小さな飾り） */
+  --sky: #7fdcff;      /* 飾りの淡い水色 */
+  --sky-soft: rgb(47 224 255 / 0.16); /* 手番の側の札の面 */
+
+  /* 透明度を付けて使うための分解（rgb の3つの数） */
+  --ink-rgb: 27 14 68;
+  --panel-rgb: 12 35 80;
+  --line-rgb: 58 87 168;
+  --text-rgb: 238 244 255;
+  --muted-rgb: 179 191 230;
+  --ice-rgb: 47 224 255;
+  --ember-rgb: 255 92 200;
+  --brass-rgb: 255 179 71;
+  --navy-rgb: 227 247 255;
+
+  /* 面の段（奥 → 手前）。夕暮れの紫 */
+  --surface-0: #24114f;
+  --surface-1: #2e1763;
+  --surface-2: #381d74;
+  --surface-3: #432586;
+
+  /* 板（パネル・ボタン・窓）の面 */
+  --plate-base: rgb(10 30 72 / 0.9);
+  --hairline: rgb(var(--ice-rgb) / 0.85);
+  --hairline-soft: rgb(var(--ice-rgb) / 0.35);
+  --solid-ink: #ffffff;                /* 桃色の板（主なボタン）の上の文字 */
+
+  /* 知らせの色（アクセントとは別） */
+  --warn: #ffc857;
+  --warn-rgb: 255 200 87;
+  --danger: #ff8090;
+  --danger-rgb: 255 128 144;
+
+  /* いまの手番の色（画面の側で --ice か --ember に切り替える） */
+  --turn: var(--ice);
+  --turn-rgb: var(--ice-rgb);
+
+  /* ---- コマの5色（明るい所・基本・影・いちばん暗い所）。立体のチップのふちの色に合わせる ---- */
+  --piece-red-hi: #ffb0b4;    --piece-red: #ff6b7d;    --piece-red-lo: #a3163f;    --piece-red-deep: #5c0c2c;
+  --piece-yellow-hi: #ffe3a6; --piece-yellow: #ffc45a; --piece-yellow-lo: #8a6414; --piece-yellow-deep: #4d370a;
+  --piece-green-hi: #a6ffcd;  --piece-green: #4fe894;  --piece-green-lo: #0b7a45;  --piece-green-deep: #06482a;
+  --piece-blue-hi: #b5ceff;   --piece-blue: #6c9dff;   --piece-blue-lo: #0f46b0;   --piece-blue-deep: #0a2a70;
+  --piece-white-hi: #ffffff;  --piece-white: #eef2ff;  --piece-white-lo: #5a6cb8;  --piece-white-deep: #1e2a5c;
+  --piece-ink: #10183a;       /* 明るい面の上の数字 */
+  --piece-ink-light: #ffffff; /* 濃い面の上の数字 */
+
+  /* コマの色を透かして使うための分解（明るい所と基本の色。rgb の3つの数） */
+  --piece-red-hi-rgb: 255 176 180;    --piece-red-rgb: 255 107 125;
+  --piece-yellow-hi-rgb: 255 227 166; --piece-yellow-rgb: 255 196 90;
+  --piece-green-hi-rgb: 166 255 205;  --piece-green-rgb: 79 232 148;
+  --piece-blue-hi-rgb: 181 206 255;   --piece-blue-rgb: 108 157 255;
+  --piece-white-hi-rgb: 255 255 255;  --piece-white-rgb: 238 242 255;
+
+  /* ---- 文字 ---- */
+  /* 英字と数字は、少し懐かしい機械の書体（Chakra Petch）。日本語は読みやすい角ゴシック（M PLUS 1p） */
+  --font-display: 'Chakra Petch', 'M PLUS 1p', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', Meiryo, system-ui, sans-serif;
+  --font-body: 'M PLUS 1p', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', Meiryo, system-ui, sans-serif;
+  --font-logo: 'Chakra Petch', 'Arial Black', system-ui, sans-serif;
+
+  --fs-micro: 0.6875rem;  /* 11px 小さなラベル。これより小さい文字は使わない */
+  --fs-label: 0.8125rem;  /* 13px */
+  --fs-body: 0.9375rem;   /* 15px */
+  --fs-lead: 1.0625rem;   /* 17px */
+  --fs-title: 1.375rem;   /* 22px */
+  --fs-display: clamp(1.75rem, 7vw, 2.5rem);
+
+  --track-wide: 0.14em;
+  --track-mid: 0.06em;
+
+  /* ---- 形 ---- */
+  --cut: 14px;            /* 板の角を斜めに落とす幅 */
+  --cut-sm: 9px;          /* ボタン・札の角 */
+  --radius: 4px;
+
+  /* ---- 奥行き（影とネオンのにじみ） ---- */
+  --shadow-rgb: 12 4 44;
+  --shadow-panel: 0 10px 24px -8px rgb(var(--shadow-rgb) / 0.55);
+  --shadow-float: 0 18px 40px -10px rgb(var(--shadow-rgb) / 0.7);
+  --glow-turn: 0 0 14px rgb(var(--turn-rgb) / 0.45);
+  --glow-ice: 0 0 14px rgb(var(--ice-rgb) / 0.45);
+  --glow-ember: 0 0 14px rgb(var(--ember-rgb) / 0.45);
+  /* 背景（3D の絵）の上に直接置く文字の影。明るい夕日や格子の上でも読めるようにする */
+  --text-on-scene: 0 1px 2px rgb(var(--shadow-rgb) / 0.9), 0 0 10px rgb(var(--shadow-rgb) / 0.75);
+
+  /* ---- 動き ---- */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-move: cubic-bezier(0.32, 0.02, 0.2, 1);
+  --hop-time: 0.46s;
+
+  /* ---- 画面の余白 ---- */
+  --gutter: clamp(12px, 4vw, 20px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* 板（パネル・ボタン・窓）の面：濃紺。上が少し明るく、下へ沈む。奥の絵が少し透ける */
+:root,
+.tp-cut {
+  --grain: none;
+  --plate: linear-gradient(180deg, rgb(14 42 92 / 0.9) 0%, rgb(8 26 66 / 0.92) 100%);
+  --plate-raised: linear-gradient(180deg, rgb(18 52 108 / 0.94) 0%, rgb(9 30 74 / 0.95) 100%);
+  --plate-window: linear-gradient(180deg, rgb(16 40 96 / 0.97) 0%, rgb(12 24 72 / 0.98) 100%);
+  /* 桃色の板（主なボタン） */
+  --plate-ember: linear-gradient(180deg, rgb(120 22 110 / 0.95) 0%, rgb(78 10 84 / 0.96) 100%);
+  /* 水色の板（その画面でいちばん押してほしい1つ） */
+  --plate-ice: linear-gradient(180deg, rgb(16 92 150 / 0.96) 0%, rgb(8 56 112 / 0.97) 100%);
+}
+
+/* 後手の番のときに付ける（画面のいちばん外の箱に付けると、中の色が全部切り替わる） */
+.turn-ember {
+  --turn: var(--ember);
+  --turn-rgb: var(--ember-rgb);
+}
+
+.turn-ice {
+  --turn: var(--ice);
+  --turn-rgb: var(--ice-rgb);
+}
+
+/* 準備中（最初の1個を取る前）は、どちらの番でもない色 */
+.turn-setup {
+  --turn: var(--warn);
+  --turn-rgb: var(--warn-rgb);
+}

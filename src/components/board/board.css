@@ -1,0 +1,482 @@
+/* ============================================================
+   盤（GameBoard）。
+   絵は2通り（src/stage）：
+     .board--3d   … 盤・コマ・目印は WebGL が描く。ここは、その真上に重ねた透明な「押せる層」と、番号札・「+点数」だけ
+     .board--flat … WebGL が使えない機種。真上から見た盤（SVG）・コマ（画像）・目印（SVG）をここで描く
+   色は tokens.css の変数。盤の材質の色は .board の変数。
+   ============================================================ */
+
+/* 置かれた場所いっぱいの中で、縦横比を保ったまま一番大きくなる */
+.board-fit {
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.board {
+  /* 平面の盤の材質（濃紺の板） */
+  --slab-hi: #16306e;
+  --slab: #0b1a48;
+  --socket-deep: #071235;
+  --socket-lip: #12265c;
+  --recess: 8 6 40;            /* 細い線の下に敷く影の色（rgb の3つの数） */
+
+  position: relative;
+  aspect-ratio: var(--board-aspect);
+  /* 古いブラウザ向け（コンテナの単位が使えないとき） */
+  width: 100%;
+  max-height: 100%;
+  width: min(100cqw, calc(100cqh * var(--board-aspect)));
+  /* 1em = 盤の幅の 1%。中の寸法はすべて em で持つので、盤の大きさに合わせて伸び縮みする */
+  font-size: 3.4px;
+  font-size: min(1cqw, calc(1cqh * var(--board-aspect)));
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.board__surface,
+.board__marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* ---- 平面の盤の本体 ---- */
+.board__halo {
+  fill: none;
+  stroke: rgb(var(--turn-rgb) / 0.75);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  transition: stroke 0.4s ease;
+}
+
+.board__top {
+  stroke: none;
+}
+
+.board__rim {
+  fill: none;
+  stroke: var(--turn);
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+  transition: stroke 0.4s ease;
+}
+
+.board__inner {
+  fill: none;
+  stroke: rgb(var(--ember-rgb) / 0.55);
+  stroke-width: 0.25;
+  stroke-linejoin: round;
+}
+
+.board__circuit line {
+  stroke: rgb(var(--ice-rgb) / 0.2);
+  stroke-width: 0.3;
+}
+
+.board__socket {
+  stroke: rgb(var(--ice-rgb) / 0.5);
+  stroke-width: 0.35;
+}
+
+/* ---- 目印（選んだコマ・動かせる先・道すじ）。平面の盤のとき ---- */
+/* 道すじ（選んだコマから動かせる先へ） */
+.board__path {
+  stroke: rgb(255 255 255 / 0.85);
+  stroke-width: 0.55;
+  stroke-linecap: round;
+  stroke-dasharray: 1.2 1.6;
+  filter: drop-shadow(0 0 0.5px rgb(var(--recess) / 0.95));
+  animation: board-path-flow 0.9s linear infinite;
+}
+
+.board__selected {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 0.6;
+  stroke-dasharray: 1.6 1.1;
+  filter: drop-shadow(0 0 0.8px rgb(255 255 255 / 0.9));
+}
+
+.board__target-pool {
+  fill: rgb(var(--ice-rgb) / 0.16);
+  stroke: none;
+}
+
+.board__target-ring {
+  fill: none;
+  stroke: var(--ice);
+  stroke-width: 0.8;
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 0.8px rgb(var(--ice-rgb) / 0.95));
+  animation: board-target-pulse 1.5s var(--ease-out) infinite;
+}
+
+.board__target-dot {
+  fill: var(--ice);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: board-target-dot 1.5s ease-in-out infinite;
+}
+
+/* ---- コマが無い場所のボタン（動かせる先・チュートリアルの案内） ---- */
+.board__spot {
+  position: absolute;
+  width: calc(var(--hit-size) * var(--s, 1));
+  /* 縦横比は場所ごと（--ha）。斜めから見ると、奥の行ほど平たくなる */
+  aspect-ratio: var(--ha, var(--hit-aspect, 1));
+  transform: translate(-50%, -50%);
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  z-index: 5;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.board__spot:active {
+  transform: translate(-50%, -50%);
+}
+
+.board__spot:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+
+/* ---- コマ ---- */
+.board__pieces,
+.board__fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.board__fx {
+  z-index: 80;
+}
+
+.board-piece {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.board-piece__scale {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  transform: scale(var(--s, 1));
+  transition: transform var(--hop-time) var(--ease-move);
+}
+
+/* 押せる範囲（コマ1つ分の楕円。となりのコマ置きと重ならない大きさ）。3D のときは、これだけが HTML の側のコマ */
+.board-piece__hit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--hit-size);
+  /* 縦横比は場所ごと（--ha）。斜めから見ると、奥の行ほど平たくなる */
+  aspect-ratio: var(--ha, var(--hit-aspect, 1));
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.board-piece__hit:active {
+  transform: translate(-50%, -50%);
+}
+
+.board-piece__hit:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+
+/* ---- 平面の盤のコマの絵 ---- */
+.board-piece__inner {
+  position: relative;
+  display: block;
+  /* 押せる範囲の中で、コマの大きさ（--piece-size）になるように */
+  width: calc(100% * var(--piece-ratio, 0.77));
+  aspect-ratio: 1;
+}
+
+.board--flat {
+  --piece-ratio: 0.77;
+}
+
+/* 3D の絵が出るまでのあいだ（読み込み中）：斜めから見た位置に、平面のコマを少し小さく置いておく */
+.board.is-waiting {
+  --piece-ratio: 0.68;
+}
+
+/* 盤に落ちる影（チップの真下） */
+.board-piece__shadow {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 104%;
+  height: 104%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(var(--shadow-rgb) / 0.6) 0%, rgb(var(--shadow-rgb) / 0.3) 60%, rgb(var(--shadow-rgb) / 0) 100%);
+  transition: transform 0.22s var(--ease-out), opacity 0.22s var(--ease-out);
+}
+
+.board-piece__body {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transition: transform 0.22s var(--ease-out), filter 0.22s var(--ease-out);
+}
+
+/* 押せることが分かる小さな反応（マウスのあるとき） */
+@media (hover: hover) {
+  .board-piece__hit:hover .board-piece__body {
+    transform: translateY(-5%);
+  }
+
+  /* 3D のときは、コマの上に淡い光の輪を重ねる */
+  .board--3d .board-piece__hit:hover {
+    background: radial-gradient(closest-side, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0.08) 70%, rgb(255 255 255 / 0) 100%);
+  }
+}
+
+/* 選んだコマは持ち上がる（影は盤に残る） */
+.board-piece.is-selected .board-piece__body {
+  transform: translateY(-10%) scale(1.07);
+  filter: drop-shadow(0 0 0.6em rgb(255 255 255 / 0.95)) drop-shadow(0 0 1.8em rgb(var(--ice-rgb) / 0.8));
+}
+
+.board-piece.is-selected .board-piece__shadow {
+  transform: translate(-50%, -50%) scale(0.82);
+  opacity: 0.55;
+}
+
+/* 選んだコマが飛ぶと取ることになるコマ（点が入る印。琥珀の破線） */
+.board-piece.is-take .board-piece__body::after {
+  content: '';
+  position: absolute;
+  inset: -11%;
+  border-radius: 50%;
+  border: max(1.5px, 0.45em) dashed var(--warn);
+  filter: drop-shadow(0 0 0.5em rgb(var(--warn-rgb) / 0.8));
+  animation: board-take-spin 9s linear infinite;
+}
+
+/* 準備中（最初の1個を取る前）：赤は取れないので、少し沈める（押すと、取れない理由の知らせが出る） */
+.board.is-setup .board-piece__hit[data-color='RED'] .board-piece__body {
+  filter: saturate(0.5) brightness(0.6);
+}
+
+/* チュートリアルで「ここを押す」と案内しているコマ */
+.board-piece.is-guided .board-piece__body::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  border: 0.5em solid #ffffff;
+  box-shadow: 0 0 1.8em rgb(var(--ice-rgb) / 0.8);
+  animation: board-guide-pulse 1.1s ease-in-out infinite;
+}
+
+/* 飛んでいるあいだ：本体は山なりに跳ね、影は小さく薄くなる */
+.board-piece.is-moving .board-piece__body {
+  animation: board-hop var(--hop-time) var(--ease-move) both;
+}
+
+.board-piece.is-moving .board-piece__shadow {
+  animation: board-hop-shadow var(--hop-time) var(--ease-move) both;
+}
+
+/* ---- チュートリアルの番号札 ---- */
+.board__tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 70;
+}
+
+.board__tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  margin-top: calc(var(--piece-size) * -0.92);
+  padding: 0.42em 1.1em 0.48em;
+  font-family: var(--font-display);
+  /* 小さい画面でも 11px を下回らない（1em＝盤の幅の 1%） */
+  font-size: max(var(--fs-micro), 3.1em);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  /* 濃紺の札に明るい文字、水色のふちと光（ほかの板と同じ調子） */
+  color: var(--navy);
+  background: rgb(var(--panel-rgb) / 0.96);
+  border-radius: 0.5em;
+  box-shadow: inset 0 0 0 1.5px var(--ice), 0 0 1.4em rgb(var(--ice-rgb) / 0.75), 0 0.3em 0.8em rgb(var(--shadow-rgb) / 0.5);
+  animation: board-tag-bob 1.1s ease-in-out infinite;
+}
+
+.board__tag::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+  border: 0.8em solid transparent;
+  border-top-color: var(--ice);
+  border-bottom-width: 0;
+}
+
+/* ---- 取ったときの演出 ---- */
+.board-fx {
+  position: absolute;
+  width: var(--piece-size);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  --fx: var(--text);
+}
+
+.board-fx[data-color='RED'] { --fx: var(--piece-red); }
+.board-fx[data-color='YELLOW'] { --fx: var(--piece-yellow); }
+.board-fx[data-color='GREEN'] { --fx: var(--piece-green); }
+.board-fx[data-color='BLUE'] { --fx: var(--piece-blue); }
+.board-fx[data-color='WHITE'] { --fx: var(--piece-white); }
+
+.board-fx__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 0.5em solid var(--fx);
+  opacity: 0;
+  animation: board-fx-ring 0.62s var(--ease-out) both;
+}
+
+.board-fx__score {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 7.6em;
+  line-height: 1;
+  color: #ffffff;
+  -webkit-text-stroke: 0.1em rgb(var(--shadow-rgb) / 0.9);
+  paint-order: stroke fill;
+  text-shadow: 0 0 0.35em var(--fx), 0 0 0.12em var(--fx);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -60%);
+  animation: board-fx-score 1.05s var(--ease-out) both;
+}
+
+.board-fx.is-jump .board-fx__ring,
+.board-fx.is-jump .board-fx__score {
+  animation-delay: calc(var(--hop-time) * 0.5);
+}
+
+/* ---- 動き ---- */
+@keyframes board-path-flow {
+  to { stroke-dashoffset: -2.8; }
+}
+
+@keyframes board-target-pulse {
+  0% { transform: scale(0.72); opacity: 1; }
+  70% { transform: scale(1.12); opacity: 0.25; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+
+@keyframes board-target-dot {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+@keyframes board-take-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes board-guide-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.75; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+
+@keyframes board-tag-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -0.9em; }
+}
+
+@keyframes board-hop {
+  0% { transform: translateY(-14%) scale(1.06); }
+  45% { transform: translateY(-48%) scale(1.22); }
+  82% { transform: translateY(0) scale(1); }
+  91% { transform: translateY(-5%) scale(1); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes board-hop-shadow {
+  0% { transform: translate(-50%, -50%) scale(0.82); opacity: 0.55; }
+  45% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.3; }
+  82%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+@keyframes board-fx-ring {
+  0% { transform: scale(0.7); opacity: 0.95; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+@keyframes board-fx-score {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(0.7); }
+  18% { opacity: 1; transform: translate(-50%, -70%) scale(1.08); }
+  70% { opacity: 1; transform: translate(-50%, -120%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -150%) scale(1); }
+}
+
+/* 動きを減らす設定のとき：位置を動かす演出をやめ、出たり消えたりだけにする */
+@media (prefers-reduced-motion: reduce) {
+  .board__path,
+  .board__target-ring,
+  .board__target-dot,
+  .board-piece.is-take .board-piece__body::after,
+  .board-piece.is-guided .board-piece__body::before,
+  .board-piece.is-moving .board-piece__body,
+  .board-piece.is-moving .board-piece__shadow,
+  .board-fx__ring,
+  .board__tag {
+    animation: none;
+  }
+
+  .board-piece__scale,
+  .board-piece__body,
+  .board-piece__shadow {
+    transition: none;
+  }
+
+  .board-fx__score {
+    animation-name: board-fx-score-still;
+  }
+}
+
+@keyframes board-fx-score-still {
+  0% { opacity: 0; transform: translate(-50%, -110%); }
+  15%, 75% { opacity: 1; transform: translate(-50%, -110%); }
+  100% { opacity: 0; transform: translate(-50%, -110%); }
+}

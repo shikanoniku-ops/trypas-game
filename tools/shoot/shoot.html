@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>shoot harness</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2a2c33; font-family: system-ui, sans-serif; color: #aab; }
+  .wrap { display: flex; gap: 24px; padding: 16px; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; margin-bottom: 6px; height: 14px; white-space: nowrap; overflow: hidden; }
+  iframe { border: 0; display: block; background: #000; }
+</style>
+</head>
+<body>
+<!--
+  開発のときだけ使う、画面を撮るための台（本番のビルドには入らない）。
+  開発サーバーの同じ場所から開くこと（別の場所から開くと、中の画面が描き終わる前に撮られてしまう）。
+  使い方: http://localhost:5180/tools/shoot/shoot.html?src=/%3Fgallery%3Dgame-you&w1=375&h1=812&w2=375&h2=560
+  左右に2つの大きさの画面を並べる。撮るのは shoot.ps1。
+-->
+<div class="wrap">
+  <figure><figcaption id="c1"></figcaption><iframe id="f1"></iframe></figure>
+  <figure><figcaption id="c2"></figcaption><iframe id="f2"></iframe></figure>
+</div>
+<script>
+  var p = new URLSearchParams(location.search);
+  var src = p.get('src') || '/';
+  var size = function (k, d) { return parseInt(p.get(k) || d, 10); };
+  var frames = [
+    { el: document.getElementById('f1'), cap: document.getElementById('c1'), w: size('w1', 375), h: size('h1', 812) },
+    { el: document.getElementById('f2'), cap: document.getElementById('c2'), w: size('w2', 375), h: size('h2', 560) },
+  ];
+  frames.forEach(function (f) {
+    f.el.width = f.w;
+    f.el.height = f.h;
+    f.el.src = src;
+    f.cap.textContent = src + '  /  ' + f.w + 'x' + f.h;
+  });
+</script>
+</body>
+</html>

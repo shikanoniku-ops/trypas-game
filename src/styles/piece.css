@@ -1,0 +1,43 @@
+/* コマ（数字の入ったチップ）。大きさは親の箱に合わせる。
+   絵は、立体の盤のコマを真上から見た画像。色だけの小さな丸（bare）は tokens.css のコマの5色で描く。 */
+
+.tp-piece {
+  --p: var(--piece-white);
+  --p-hi: var(--piece-white-hi);
+  --p-lo: var(--piece-white-lo);
+  --p-rgb: var(--piece-white-rgb);
+
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  /* チップの色の、ごく淡い光（ネオンの世界でも、面は光らせすぎない） */
+  filter: drop-shadow(0 0 0.5em rgb(var(--p-rgb) / 0.35));
+}
+
+.tp-piece__img {
+  position: absolute;
+  /* 画像のまわりのわずかな余白の分だけ、少し大きく置く */
+  inset: -1%;
+  width: 102%;
+  height: 102%;
+  max-width: none;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.tp-piece--red    { --p: var(--piece-red);    --p-hi: var(--piece-red-hi);    --p-lo: var(--piece-red-lo);    --p-rgb: var(--piece-red-rgb); }
+.tp-piece--yellow { --p: var(--piece-yellow); --p-hi: var(--piece-yellow-hi); --p-lo: var(--piece-yellow-lo); --p-rgb: var(--piece-yellow-rgb); }
+.tp-piece--green  { --p: var(--piece-green);  --p-hi: var(--piece-green-hi);  --p-lo: var(--piece-green-lo);  --p-rgb: var(--piece-green-rgb); }
+.tp-piece--blue   { --p: var(--piece-blue);   --p-hi: var(--piece-blue-hi);   --p-lo: var(--piece-blue-lo);   --p-rgb: var(--piece-blue-rgb); }
+.tp-piece--white  { --p: var(--piece-white);  --p-hi: var(--piece-white-hi);  --p-lo: var(--piece-white-lo);  --p-rgb: var(--piece-white-rgb); }
+
+/* 色だけの丸（数字なし）。外にふち、内に色の面 */
+.tp-piece--bare {
+  background: radial-gradient(circle at 50% 50%, var(--p) 0 58%, var(--p-lo) 60% 68%, var(--p-hi) 70% 100%);
+  box-shadow: 0 0 0.4em rgb(var(--p-rgb) / 0.55);
+  filter: none;
+}

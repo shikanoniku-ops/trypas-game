@@ -1,0 +1,1171 @@
+/* ============================================================
+   ゲーム画面とチュートリアル画面｜サイバーパンク3D版（見本 preview_game と ui_sheet）
+   並び：見出し（遊び方の名前）→ 点数の枠 → 手番の札 → 盤 → 案内の1行 → 凡例の帯 → メニュー・やり直す
+   盤・コマ・背景は、奥の WebGL の絵。ここは、その上に重ねる HTML の層で、盤の置き場（.stage）には面を置かない。
+   いちばん狭い 320×560 で全部が収まるように、高さの決まった行と、残りを使う盤に分ける。
+   色は tokens.css の変数、板・ボタン・札は ui.css の部品（.tp-cut・.tp-btn・.tp-pill）を使う。
+   ============================================================ */
+
+.screen {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.4vh, 14px);
+  padding:
+    max(clamp(8px, 1.6vh, 18px), var(--safe-top))
+    max(var(--gutter), var(--safe-right))
+    max(clamp(8px, 1.6vh, 18px), var(--safe-bottom))
+    max(var(--gutter), var(--safe-left));
+}
+
+/* ---- 見出し：遊び方の名前（真ん中）と、左右の小さなボタン ---- */
+.hud {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.hud .hud__title {
+  grid-column: 2;
+  margin: 0;
+  font-size: clamp(16px, 5.4vw, 26px);
+  letter-spacing: 0.03em;
+}
+
+/* 見出しの両脇の線は、文字に場所を譲って縮む（細い画面では消える） */
+.hud .hud__title::before,
+.hud .hud__title::after {
+  min-width: 0;
+}
+
+.hud > .tp-btn:last-child {
+  grid-column: 3;
+}
+
+/* ---- 盤まわりのまとまり（盤を残りの高さの真ん中に置く） ---- */
+.table {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* ---- 点数の枠（P1 と P2 を左右に。四隅を落とした濃紺の板。先手は水色、後手は桃色のふち。手番の側が光る） ---- */
+.scores {
+  position: relative;
+  z-index: 3;
+  flex-shrink: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(10px, 3.4vw, 14px);
+  pointer-events: none;
+}
+
+/* 外の箱：板の外へ出る光と影を受け持つ（板は斜めに切っているので、板に付けた外向きの影は切れてしまう）。
+   色は、いまの手番（--turn）ではなく、その枠の持ち主の色（--tone）。先手はいつも水色、後手はいつも桃色 */
+.score {
+  --tone: var(--ice);
+  --tone-rgb: var(--ice-rgb);
+  --bead: clamp(7px, 2.2vw, 9px);
+  position: relative;
+  display: flex;
+  min-width: 0;
+  filter: drop-shadow(0 0 0 rgb(var(--tone-rgb) / 0)) drop-shadow(0 3px 5px rgb(var(--shadow-rgb) / 0.5));
+  transition: filter 0.35s ease;
+}
+
+.score--ember {
+  --tone: var(--ember);
+  --tone-rgb: var(--ember-rgb);
+}
+
+/* ソロ（枠が1つ）のときは、横いっぱいに広げず、真ん中に置く */
+.scores > .score:only-child {
+  justify-self: center;
+  width: min(100%, 15rem);
+}
+
+/* 板：名前と点数を横に並べ、その下に取ったコマ。手番でない側は、ふちを少し沈める */
+.score__plate {
+  --c: clamp(9px, 2.8vw, 12px);
+  --c-tr: var(--c);
+  --c-bl: var(--c);
+  --bw: 2px;
+  --edge: rgb(var(--tone-rgb) / 0.5);
+  --fill: var(--plate);
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  column-gap: clamp(12px, 5vw, 22px);
+  row-gap: 3px;
+  padding: clamp(2px, 0.6vh, 6px) 8px clamp(3px, 0.7vh, 6px);
+  box-shadow: inset 0 0 12px rgb(var(--tone-rgb) / 0.1);
+}
+
+.score__label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(15px, 4.8vw, 20px);
+  letter-spacing: 0.06em;
+  color: var(--tone);
+  text-shadow: 0 1px 2px rgb(var(--shadow-rgb) / 0.8);
+  white-space: nowrap;
+}
+
+.score__value {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 9.2vw, 38px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--solid-ink);
+  text-shadow: 0 0 10px rgb(var(--tone-rgb) / 0.45), 0 1px 2px rgb(var(--shadow-rgb) / 0.8);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 手番の側：ふちがはっきり光り、面にその色がうっすら差す */
+.score.is-active {
+  filter: drop-shadow(0 0 7px rgb(var(--tone-rgb) / 0.8)) drop-shadow(0 3px 5px rgb(var(--shadow-rgb) / 0.5));
+}
+
+.score.is-active .score__plate {
+  --edge: var(--tone);
+  --fill: linear-gradient(180deg, rgb(var(--tone-rgb) / 0.2) 0%, rgb(var(--tone-rgb) / 0.05) 100%), var(--plate-raised);
+  box-shadow: inset 0 0 16px rgb(var(--tone-rgb) / 0.32);
+}
+
+/* 光っている板は面が明るくなるので、名前はその色を白へ寄せて（灯ったネオンの芯の色）、後ろとの明るさの差を保つ。
+   color-mix が使えないブラウザでは、見出しの明るい色にする */
+.score.is-active .score__label {
+  color: var(--navy);
+  color: color-mix(in srgb, var(--tone) 40%, var(--solid-ink));
+  text-shadow: 0 0 8px rgb(var(--tone-rgb) / 0.55), 0 1px 2px rgb(var(--shadow-rgb) / 0.8);
+}
+
+.score.is-active .score__value {
+  text-shadow: 0 0 12px rgb(var(--tone-rgb) / 0.85), 0 1px 2px rgb(var(--shadow-rgb) / 0.8);
+}
+
+/* 取ったコマ（小さな丸）。板の中の下の段に、1列で並ぶ。
+   まだ取っていなくても段の高さを取っておくので、1個目を取ったときに板の高さが変わらない。
+   数が増えて板の幅を越えそうなときは、折り返さずに丸を縮める（折り返すと板の高さが変わり、盤が動く）。
+   列が板の幅を押し広げないように、列の最小の幅を 0 にしておく */
+.score__taken {
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: var(--bead);
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.score__bead {
+  display: block;
+  width: var(--bead);
+  aspect-ratio: 1;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* ---- 手番の札（手番の色のふちの小さな板と、両脇の短い線）。
+   線は札の外に置くので、札（斜めに切ってある）ではなく、置き場の側に描く ---- */
+.turn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  filter: drop-shadow(0 0 6px rgb(var(--turn-rgb) / 0.4));
+}
+
+.turn .turn__pill {
+  --c: 9px;
+  height: clamp(30px, 4.4vh, 36px);
+  padding: 0 clamp(20px, 7vw, 32px);
+  font-size: clamp(15px, 4.8vw, 19px);
+  text-shadow: 0 1px 2px rgb(var(--shadow-rgb) / 0.8);
+}
+
+.turn::before,
+.turn::after {
+  content: '';
+  flex: 0 0 16px;
+  height: 18px;
+  background:
+    linear-gradient(var(--turn), var(--turn)) 100% 0 / 10px 2px no-repeat,
+    linear-gradient(var(--turn), var(--turn)) 100% 8px / 16px 2px no-repeat,
+    linear-gradient(var(--turn), var(--turn)) 100% 16px / 10px 2px no-repeat;
+}
+
+.turn::after {
+  transform: scaleX(-1);
+}
+
+/* ---- 案内の1行（高さを固定して、出たり消えたりしても盤が動かないようにする）。
+   奥の絵の上にじかにのる文字なので、影を付けて読めるようにする ---- */
+.msg {
+  flex-shrink: 0;
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.msg__in {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  font-size: clamp(14px, 4.4vw, 17px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  text-align: center;
+  /* 万一2行に折れるときは、最後の行に1〜2文字だけ残さない（文節で折り、行の長さをそろえる） */
+  text-wrap: balance;
+  word-break: auto-phrase;
+  color: var(--navy);
+  text-shadow: var(--text-on-scene);
+}
+
+/* 長い知らせ（21文字以上。終局の理由の長いもの）は、少し小さくして1行に収める。
+   2行に折れると、その分だけ盤が上へずれるため。幅 320px で、トロフィーの印を付けても1行に入る大きさ */
+.msg__in--long {
+  font-size: clamp(12.5px, 3.9vw, 15.5px);
+  letter-spacing: 0.02em;
+}
+
+/* 操作の案内は、両脇に ＼ ／ を添える */
+.msg__in--hint::before,
+.msg__in--hint::after {
+  font-weight: 700;
+  color: var(--ice);
+}
+
+.msg__in--hint::before {
+  content: '＼';
+}
+
+.msg__in--hint::after {
+  content: '／';
+}
+
+.msg__icon {
+  flex-shrink: 0;
+  color: var(--warn);
+}
+
+.msg__in--setup,
+.msg__in--setup::before,
+.msg__in--setup::after {
+  color: var(--warn);
+}
+
+/* ---- 盤の置き場（盤の縦横比のまま。高さが足りないときだけ縮む）。
+   奥の WebGL の絵をこの箱に合わせているので、枠も面も置かない ---- */
+.stage {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 auto;
+  width: 100%;
+  aspect-ratio: var(--board-aspect, 1.272);
+  min-height: 0;
+}
+
+/* 盤の左上と右上の空いている角（チュートリアルのスコアを重ねる） */
+.board-corner {
+  position: absolute;
+  top: 0.25rem;
+  z-index: 3;
+  pointer-events: none;
+  font-size: 1rem;
+}
+
+.board-corner--left {
+  left: 0.125rem;
+}
+
+.board-corner--right {
+  right: 0.125rem;
+}
+
+/* 角のスコアは、盤の絵にかぶらないように小さめの板にする */
+.board-corner .score__plate {
+  --c: 8px;
+  column-gap: 10px;
+  padding: 4px 12px 5px;
+}
+
+.board-corner .score__label {
+  font-size: var(--fs-label);
+}
+
+.board-corner .score__value {
+  font-size: 1.625rem;
+}
+
+/* 盤が小さいとき（幅 320px の機種・横向きの小さな機種）は、角のスコアを小さくして、番号札・押す先の穴・コマに
+   かからないようにする。番号札は 11px より小さくならないので、盤が小さいほど札が板に近づく
+   （測ったすき間：盤の高さ 205px で -0.7px、212px で 1px、231px で 6px。4px 以上空く高さを境にした） */
+@container (max-height: 224px) {
+  .board-corner .score__plate {
+    --c: 6px;
+    column-gap: 6px;
+    padding: 2px 8px;
+  }
+
+  .board-corner .score__value {
+    font-size: 1.25rem;
+  }
+}
+
+/* 立体を使わない見え方では盤が縦に長いので、高さでは拾えない。幅の狭い盤も同じ大きさにする
+   （測ったすき間：盤の幅 256px で -3.4px、281px で 4px） */
+@container (max-width: 290px) {
+  .board-corner .score__plate {
+    --c: 6px;
+    column-gap: 6px;
+    padding: 2px 8px;
+  }
+
+  .board-corner .score__value {
+    font-size: 1.25rem;
+  }
+}
+
+/* 盤がごく小さいとき（背の低い画面）は、角のスコアがコマに重なるので出さない
+   （チュートリアルの得点は、案内のカードにも出ている） */
+@container (max-height: 170px) {
+  .board-corner {
+    display: none;
+  }
+}
+
+/* 立体を使わない見え方の、ごく小さい盤も同じ（小さくした板でも番号札にかかる）。
+   盤が縦に長いので、幅の狭い盤（幅で決まるとき）と、背の低い盤（高さで決まるとき）の両方で拾う */
+@container (max-width: 230px) {
+  .board-corner {
+    display: none;
+  }
+}
+
+@container (max-height: 210px) {
+  .board--flat .board-corner {
+    display: none;
+  }
+}
+
+/* ---- 凡例の帯（濃紺の細い板に、数字入りのコマを並べる。左に経過時間）。
+   点数の枠とボタンより目立たないように、ふちは淡くする ---- */
+.strip {
+  --c: 10px;
+  --edge: var(--hairline-soft);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: clamp(50px, 7.4vh, 66px);
+  padding: 6px clamp(14px, 4.4vw, 22px);
+}
+
+.strip__time {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.strip--center {
+  justify-content: center;
+}
+
+/* ---- 凡例（数字入りのコマ） ---- */
+.legend {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 3.4vw, 20px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend__item {
+  display: flex;
+  align-items: center;
+}
+
+.legend__dot {
+  width: clamp(28px, 9vw, 40px);
+  height: clamp(28px, 9vw, 40px);
+  flex-shrink: 0;
+}
+
+/* ---- タイマー ---- */
+.strip .timer {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+/* ---- 「TRYPAS!」（赤を取って、もう1回）。盤の真ん中を横切る、透ける紫の帯とネオンの線。
+   帯は framer-motion が transform（横の伸び）を書き換えるので、位置は top と height で決める ---- */
+.trypas {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.trypas__band {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 37%;
+  height: 26%;
+  background: linear-gradient(90deg, rgb(var(--ink-rgb) / 0) 0%, rgb(var(--ink-rgb) / 0.78) 22%, rgb(var(--ink-rgb) / 0.78) 78%, rgb(var(--ink-rgb) / 0) 100%);
+}
+
+.trypas__line {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--ice) 20%, var(--ice) 80%, transparent);
+  filter: drop-shadow(0 0 4px rgb(var(--ice-rgb) / 0.9));
+}
+
+.trypas__line--top { top: 0; }
+
+.trypas__line--bottom {
+  bottom: 0;
+  background: linear-gradient(90deg, transparent, var(--ember) 20%, var(--ember) 80%, transparent);
+  filter: drop-shadow(0 0 4px rgb(var(--ember-rgb) / 0.9));
+}
+
+.trypas__text {
+  position: relative;
+  font-family: var(--font-logo);
+  font-style: italic;
+  font-size: 13.5em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--solid-ink);
+  text-shadow:
+    0 0 0.06em var(--piece-red-hi),
+    0 0 0.2em var(--piece-red),
+    0 0 0.45em rgb(var(--ember-rgb) / 0.85),
+    0 0.05em 0 var(--piece-red-lo);
+  white-space: nowrap;
+}
+
+/* ---- 盤の下 ---- */
+.console {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.2vh, 10px);
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 5vw, 24px);
+  padding: 0 clamp(0px, 2vw, 10px);
+}
+
+.controls .tp-btn {
+  min-height: clamp(44px, 6vh, 48px);
+  padding: 0 8px;
+  font-size: clamp(16px, 5vw, 19px);
+}
+
+/* リプレイの操作（濃紺の細い板に、いまの手数と3つのボタン） */
+.replay {
+  --c: 10px;
+  --edge: var(--hairline-soft);
+  display: grid;
+  grid-template-columns: minmax(0, auto) repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 14px;
+}
+
+.replay__label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-right: 6px;
+  white-space: nowrap;
+}
+
+.replay__count {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.replay .tp-btn {
+  min-height: 44px;
+  padding: 0 6px;
+}
+
+/* 終局のあと盤面を見ているとき：ヒント（琥珀のふちの板）と「結果画面に戻る」 */
+.overview {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.overview__hint {
+  --c: 10px;
+  --edge: rgb(var(--warn-rgb) / 0.6);
+  --fill: linear-gradient(180deg, rgb(var(--warn-rgb) / 0.16) 0%, rgb(var(--warn-rgb) / 0.06) 100%), var(--plate);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 12px;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text);
+  box-shadow: inset 0 0 12px rgb(var(--warn-rgb) / 0.14);
+}
+
+.overview__hint svg {
+  flex-shrink: 0;
+  color: var(--warn);
+}
+
+/* ---- チュートリアルの案内（濃紺の板。上に進み具合の線、下に次の操作の1行） ---- */
+.guide {
+  --c: 16px;
+  flex-shrink: 0;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  color: var(--text);
+}
+
+button.guide {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 盤を押す段：ふちの内側が、ゆっくり明るくなったり戻ったりする（「盤を押してください」の合図） */
+.guide--act::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgb(var(--ice-rgb) / 0.7), inset 0 0 18px rgb(var(--ice-rgb) / 0.45);
+  animation: guide-breathe 1.6s ease-in-out infinite;
+}
+
+/* クリアの段：琥珀のふち */
+.guide--done {
+  --edge: rgb(var(--warn-rgb) / 0.85);
+  --fill: linear-gradient(180deg, rgb(var(--warn-rgb) / 0.14) 0%, rgb(var(--warn-rgb) / 0.04) 100%), var(--plate);
+  box-shadow: inset 0 0 14px rgb(var(--warn-rgb) / 0.16);
+}
+
+/* 進み具合の線は、左上の斜めの切り口の分だけ内側から始める（切り口に隠れて、最初の段の線が見えなくなるため） */
+.guide__progress {
+  height: 4px;
+  margin-left: var(--c-tl);
+  background: rgb(var(--ice-rgb) / 0.14);
+}
+
+.guide__bar {
+  height: 100%;
+  background: var(--ice);
+  box-shadow: 0 0 8px rgb(var(--ice-rgb) / 0.8);
+  transform-origin: 0 50%;
+  transition: transform 0.5s var(--ease-out);
+}
+
+.guide--done .guide__progress {
+  background: rgb(var(--warn-rgb) / 0.14);
+}
+
+.guide--done .guide__bar {
+  background: var(--warn);
+  box-shadow: 0 0 8px rgb(var(--warn-rgb) / 0.8);
+}
+
+/* 文の列は、中身が長くても広がらない（広がると、右上の得点がカードの外へ押し出されて切れる） */
+.guide__in {
+  --gp-y: clamp(8px, 1.6vh, 12px);
+  --gp-l: 16px;
+  --gp-r: 14px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: var(--gp-y) var(--gp-r) var(--gp-y) var(--gp-l);
+}
+
+.guide__icon {
+  grid-row: 1 / span 2;
+  align-self: start;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgb(var(--ice-rgb) / 0.55);
+  color: var(--ice);
+  background: rgb(var(--ice-rgb) / 0.12);
+  box-shadow: 0 0 8px rgb(var(--ice-rgb) / 0.25);
+}
+
+.guide--done .guide__icon {
+  border-color: rgb(var(--warn-rgb) / 0.6);
+  color: var(--warn);
+  background: rgb(var(--warn-rgb) / 0.12);
+  box-shadow: 0 0 8px rgb(var(--warn-rgb) / 0.25);
+}
+
+.guide__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ここまでの得点（点が入るしるしの色＝琥珀） */
+.guide__score {
+  font-family: var(--font-display);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--brass);
+  font-variant-numeric: tabular-nums;
+}
+
+.guide__text {
+  margin: 0;
+  font-size: clamp(0.8125rem, 3.5vw, 0.9375rem);
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: pre-line;
+  /* 幅の狭い画面で折れるときは、文節で折る（「選べま／す。」のように、最後の行へ1〜2文字だけ残さない）。
+     1つの文節が行より長いときだけ、途中で折る（はみ出して切れるよりよい） */
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+}
+
+.guide__sub {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding-top: 7px;
+  border-top: 1px solid rgb(var(--line-rgb) / 0.8);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.guide__sub svg {
+  flex-shrink: 0;
+  color: var(--ice);
+}
+
+/* カードを押すと次へ進む段：下の1行を、カードの左右と下のふちまで広げた「押せる帯」にする */
+.guide--tap .guide__sub {
+  margin: 4px calc(-1 * var(--gp-r)) calc(-1 * var(--gp-y)) calc(-1 * var(--gp-l));
+  padding: 8px 14px 9px;
+  border-top-color: rgb(var(--ice-rgb) / 0.45);
+  background: linear-gradient(180deg, rgb(var(--ice-rgb) / 0.2) 0%, rgb(var(--ice-rgb) / 0.08) 100%);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ice);
+}
+
+.guide--tap .guide__go {
+  margin-left: 2px;
+  animation: guide-nudge 1.3s ease-in-out infinite;
+}
+
+@media (hover: hover) {
+  button.guide--tap:hover .guide__sub {
+    filter: brightness(1.2);
+  }
+}
+
+button.guide--tap:active .guide__sub {
+  filter: brightness(0.9);
+}
+
+.tutorial-actions {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+/* 2つのボタンは幅いっぱいに分け合うので、左右の余白は小さくてよい。
+   文字は折り返さない：幅 320px の画面では、「ゲームを始める」が 1px 足りずに2行に折れる。
+   折り返せないぶんの足りない幅を、アイコンが引き受けて細くならないように、アイコンは縮めない
+   （足りない 1px は、左右の余白に収まる） */
+.tutorial-actions .tp-btn {
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.tutorial-actions .tp-btn svg {
+  flex-shrink: 0;
+}
+
+@keyframes guide-breathe {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 1; }
+}
+
+@keyframes guide-nudge {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 3px 0; }
+}
+
+/* ---- 幅の狭い画面：時計と配点を1行に収める ----
+   366px 以下（360px の機種など）は、帯の中のすき間を詰める。 */
+@media (max-width: 366px) {
+  .strip {
+    gap: 8px;
+    padding: 5px 12px;
+  }
+
+  .legend {
+    gap: 6px;
+  }
+}
+
+/* 349px 以下（320px 前後）は、帯の時間を省いて、コマを詰める */
+@media (max-width: 349px) {
+  .strip .strip__time {
+    display: none;
+  }
+
+  .strip {
+    justify-content: center;
+  }
+
+  /* チュートリアルの2つのボタンは、文字がふちに寄りすぎないように、字間とすき間を少し詰める */
+  .tutorial-actions .tp-btn {
+    gap: 0.35em;
+    letter-spacing: 0.04em;
+  }
+}
+
+/* ---- 背の低い横長の画面（横向きのスマートフォン）：左に表示と操作、右に盤 ----
+   縦に積んだままだと盤が指先より小さくなるので、盤を右の列に出して、高さいっぱいに使う。
+   ゲームとチュートリアルの画面だけ（タイトルも .screen を使うが、並びは title.css が持つ）。 */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 480px) {
+  .screen:not(.title) {
+    max-width: 880px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* 4行目は、残りの高さを受け持つ空き。知らせ（5行目）は自分の高さの行に置くので、高さが足りなくてもつぶれない
+       （空きの行に入れて下に寄せると、足りないときに上の手番の札へ重なって読めなくなる）。
+       空きの行の下限は 0 のまま（右の列の盤は全部の行にまたがる。下限を中身に合わせると、
+       背の低い画面で、盤が縮まずに行のほうが伸びて、下の操作が画面の外へ出る） */
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    column-gap: clamp(14px, 3vw, 28px);
+    row-gap: 6px;
+  }
+
+  .screen > .hud {
+    grid-area: 1 / 1;
+  }
+
+  .screen > .guide,
+  .screen > .scores {
+    grid-area: 2 / 1;
+  }
+
+  .screen > .turn {
+    grid-area: 3 / 1;
+  }
+
+  .screen > .msg {
+    grid-area: 5 / 1;
+  }
+
+  .screen > .tutorial-actions {
+    grid-area: 3 / 1;
+  }
+
+  .screen > .console {
+    grid-area: 6 / 1;
+  }
+
+  .screen > .table {
+    grid-area: 1 / 2 / -1 / 3;
+  }
+
+  /* 左の列は幅が狭いので、見出しと点数の文字は画面の幅（vw）でなく、決まった大きさにする */
+  .hud .hud__title {
+    font-size: 18px;
+  }
+
+  .score__plate {
+    --c: 10px;
+    column-gap: 16px;
+  }
+
+  .score__label {
+    font-size: 15px;
+  }
+
+  .score__value {
+    font-size: 28px;
+  }
+
+  .turn .turn__pill {
+    padding: 0 24px;
+    font-size: 15px;
+  }
+
+  .msg__in--long {
+    font-size: clamp(12.5px, 1.85vw, 15.5px);
+  }
+
+  /* 左の列は、幅の狭い画面（320px 前後）と同じくらいの幅なので、同じように詰める。
+     時計と配点が1行に入らないときは、2行に分ける。 */
+  .strip {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 8px;
+    padding: 5px 10px;
+  }
+
+  .legend {
+    gap: 6px;
+  }
+
+  .legend__dot {
+    width: 26px;
+    height: 26px;
+  }
+
+  .controls {
+    gap: 10px;
+  }
+
+  /* チュートリアルの2つのボタンも、左の列の幅に収まるように、余白とすき間を詰める
+     （幅 600〜652px では「ゲームを始める」が収まらず、2行に折れていた） */
+  .tutorial-actions .tp-btn {
+    padding: 0 4px;
+    gap: 0.35em;
+  }
+}
+
+/* 狭い横向き（幅 480〜700px。小さな機種の横向き）は、左の列がさらに狭いので、
+   チュートリアルの2つのボタンの文字を少し小さくして字間も詰める（「ゲームを始める」がボタンの幅を越えないように） */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 480px) and (max-width: 700px) {
+  .tutorial-actions .tp-btn {
+    padding: 0 2px;
+    gap: 0.3em;
+    font-size: var(--fs-label);
+    letter-spacing: 0;
+  }
+
+  .tutorial-actions .tp-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+/* 幅 740px 以下の横向き：左の列が狭いので、見出しと知らせの文字を、列の実際の幅に合わせて決める。
+   列の幅は、画面の幅・左右の余白（切り欠きのある機種）・列のすき間で決まるので、
+   画面の幅（vw）でなく、置き場そのものの幅（cqw）で測る。cqw が使えないブラウザでは、上の決まりの大きさのまま */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 480px) and (max-width: 740px) {
+  .screen > .hud,
+  .screen > .msg {
+    container-type: inline-size;
+  }
+
+  /* 見出し：いちばん長い「CPU戦・むずかしい」が、左右のボタンに付かない大きさ
+     （100px＝左右のボタン 44px×2 と、その内側のすき間 6px×2。9.4＝この見出しの幅を、字の大きさで割った数） */
+  .hud .hud__title {
+    gap: 6px;
+    font-size: clamp(12px, calc((100cqw - 100px) / 9.4), 18px);
+  }
+
+  /* 知らせ：その文の長さ（--msg-em。GameScreen が、全角を1として数えて渡す）で、1行に収まる大きさにする
+     （26px はトロフィーの印とすき間、1.08 は字間と、少しのゆとりのぶん）。
+     下限（12.5px）でも収まらない幅では、2行に折れる（行の高さは、4行目が受け持つ） */
+  .msg__in,
+  .msg__in--long {
+    font-size: clamp(12.5px, calc((100cqw - 26px) / (var(--msg-em, 18) * 1.08)), 17px);
+  }
+
+  /* 操作の案内（＼ コマを選んで、空いた穴へ ／）は文が決まっているので、決まった数で割る（16px は ＼ ／ とのすき間） */
+  .msg__in--hint {
+    font-size: clamp(13px, calc((100cqw - 16px) / 14.8), 17px);
+  }
+
+  /* 結果の知らせが2行に折れるとき、トロフィーの印だけが列の左端に離れないように、印を文の頭に流し込む */
+  .msg__in--result {
+    display: block;
+  }
+
+  .msg__in--result .msg__icon {
+    display: inline-block;
+    margin-right: 8px;
+    vertical-align: -0.16em;
+  }
+
+  /* リプレイの3つのボタン：「戻る」などが1文字ずつ縦に折れないように、余白を詰めて折り返しを止める */
+  .replay .tp-btn {
+    gap: 0.35em;
+    padding: 0 2px;
+    white-space: nowrap;
+  }
+}
+
+/* 幅 600px 以下の横向き（左の列が 270px より狭い） */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 480px) and (max-width: 600px) {
+  /* 盤面の確認のヒントを、1行に収める（2行に折れると、その分だけ縦が足りなくなる） */
+  .overview__hint {
+    gap: 6px;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 0.75rem;
+  }
+
+  /* リプレイの段：手数の表示を上の行に出して、3つのボタンに幅を譲る
+     （横1行のままだと、ボタンの中の文字が入りきらない） */
+  .replay {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 4px;
+    padding-left: 8px;
+  }
+
+  .replay__label {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    gap: 8px;
+    padding-right: 0;
+  }
+
+  /* チュートリアルの案内：左の印と余白を小さくして文の幅を広げ、文字は縦向きの小さな画面と同じ大きさにする */
+  .guide__in {
+    --gp-l: 12px;
+    --gp-r: 10px;
+    column-gap: 8px;
+  }
+
+  .guide__icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .guide__text {
+    font-size: var(--fs-label);
+  }
+}
+
+/* 幅 540px 未満の横向き（左の列が 240px より狭い）：点数の板・手番の札・リプレイの段・案内を、その幅に合わせて詰める */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 480px) and (max-width: 539.98px) {
+  .score__plate {
+    column-gap: 10px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .turn .turn__pill {
+    padding: 0 16px;
+  }
+
+  .controls .tp-btn {
+    padding: 0 4px;
+    font-size: 16px;
+  }
+
+  /* チュートリアルの案内：左の印と余白をもう一段小さくして、文の幅を広げる
+     （いちばん長い文節「チュートリアルクリアです！」が1行に入る大きさ） */
+  .guide__in {
+    --gp-l: 10px;
+    --gp-r: 8px;
+    column-gap: 6px;
+  }
+
+  .guide__icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .guide__text {
+    font-size: 0.78125rem;
+  }
+
+  /* 2つのボタン：「メニュー」は短いので狭く、「ゲームを始める」に幅を譲る */
+  .tutorial-actions {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
+  }
+}
+
+/* 高さ 340px 以下の横向き（小さな機種や、ブラウザの帯が出ているとき）：
+   左の列の縦を詰めて、どの場面（対局・リプレイ・盤面の確認）でも、段が重ならずに画面に収まるようにする */
+@media (orientation: landscape) and (max-height: 340px) and (min-width: 480px) {
+  .screen:not(.title) {
+    row-gap: 4px;
+  }
+
+  .score {
+    --bead: 7px;
+  }
+
+  .score__plate {
+    row-gap: 2px;
+    padding-top: 1px;
+    padding-bottom: 2px;
+  }
+
+  .score__value {
+    font-size: 24px;
+  }
+
+  .turn .turn__pill {
+    height: 28px;
+  }
+
+  .msg {
+    min-height: 22px;
+  }
+
+  .msg__in {
+    line-height: 1.3;
+  }
+
+  .console,
+  .overview {
+    gap: 4px;
+  }
+
+  .strip {
+    min-height: 40px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+
+  .replay {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  .overview__hint {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    line-height: 1.3;
+  }
+
+  /* チュートリアルの案内：行の高さと、下の「押せる帯」の余白を少し詰める（3行の段でも、カードの中身が切れないように） */
+  .guide__in {
+    --gp-y: 6px;
+  }
+
+  .guide__text {
+    line-height: 1.35;
+  }
+
+  .guide--tap .guide__sub {
+    padding-top: 6px;
+    padding-bottom: 7px;
+  }
+}
+
+/* 高さ 300px 未満の横向き：詰めても左の列に全部は入らないので、知らせの1行を右の列（盤の下）へ移す。
+   盤は、知らせの分だけ上へ寄せる（縦に並べたときと同じ「盤 → 知らせ」の並びになる） */
+@media (orientation: landscape) and (max-height: 299.98px) and (min-width: 480px) {
+  .screen > .msg {
+    grid-area: 1 / 2 / -1 / 3;
+    align-self: end;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .screen.game > .table {
+    padding-bottom: 36px;
+  }
+}
+
+/* 同じく高さ 300px 未満で、幅も 700px 以下のチュートリアル：左の列に 見出し・案内・2つのボタン・配点の帯 の4つは
+   入りきらず、案内のカードの下の行が切れる。配点の帯を盤の下（右の列）へ移して、案内に高さを譲る。
+   盤はその分だけ下を空ける（帯を盤に重ねない）。上も少し空けて、頂点の穴の番号札が画面の上に切れないようにする
+   （これ以上空けると盤が縮み、角の点数の板がコマにかかる）。
+   チュートリアルの画面は、2つのボタンの行があることで見分ける */
+@media (orientation: landscape) and (max-height: 299.98px) and (min-width: 480px) and (max-width: 700px) {
+  .screen > .tutorial-actions ~ .console {
+    grid-area: 1 / 2 / -1 / 3;
+    align-self: end;
+  }
+
+  .screen > .tutorial-actions ~ .table {
+    padding-top: 14px;
+    padding-bottom: 46px;
+  }
+}
+
+/* ---- 背の高い画面では、ゆったり置く ---- */
+@media (min-height: 700px) {
+  .msg {
+    min-height: 30px;
+  }
+
+  /* 背の高い画面では盤の上下が空くので、盤を少し大きく見せる（見本のように盤を主役にする）。
+     transform は押す場所も一緒に大きくするので、タップの位置はずれない。 */
+  .game .stage {
+    transform: scale(1.05);
+    transform-origin: 50% 55%;
+  }
+}
+
+/* 動きを減らす設定のとき：回り続ける合図をやめる */
+@media (prefers-reduced-motion: reduce) {
+  .guide--act::after,
+  .guide--tap .guide__go {
+    animation: none;
+  }
+}
